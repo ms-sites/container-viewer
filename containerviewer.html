@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>40HC Load Plan — All 12 Fit</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{--bg:#0b0b0d;--panel:#17171b;--panel2:#1f1f24;--line:#2a2a30;--text:#f2f2f4;--muted:#9a9aa3;--accent:#ff6a1a;}
+  *{box-sizing:border-box;} html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;}
+  #app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;}
+  #topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;flex-shrink:0;}
+  .iconbtn{width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--text);font-size:16px;cursor:pointer;flex-shrink:0;}
+  #titleblock{text-align:center;flex:1;} #titleblock .t{font-weight:700;font-size:15px;} #titleblock .s{font-size:11px;color:var(--muted);margin-top:2px;}
+  #infobar{display:flex;align-items:center;gap:16px;padding:0 16px 10px 16px;font-size:12px;color:var(--muted);flex-shrink:0;flex-wrap:wrap;}
+  #infobar b{color:var(--text);font-weight:600;}
+  #banner{margin:0 16px 10px 16px;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;flex-shrink:0;background:#123a1e;border:1px solid #1f6b3a;color:#9effc0;}
+  #legend{display:flex;gap:14px;padding:0 16px 10px 16px;font-size:11px;color:var(--muted);flex-shrink:0;flex-wrap:wrap;}
+  #legend span{display:flex;align-items:center;gap:5px;}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block;}
+  #canvasWrap{flex:1;position:relative;min-height:0;} #canvasWrap canvas{width:100%!important;height:100%!important;display:block;}
+  #hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);background:rgba(0,0,0,.35);padding:5px 10px;border-radius:20px;pointer-events:none;}
+  #zoomCtrl{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:5;}
+  .zoombtn{width:38px;height:38px;border-radius:12px;background:rgba(23,23,27,.85);border:1px solid var(--line);
+    color:var(--text);font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;}
+  .zoombtn#labelToggle{font-size:15px;} .zoombtn.active{background:var(--accent);color:#1a0e05;border-color:var(--accent);}
+  #sheet{flex-shrink:0;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 16px 10px 16px;max-height:40vh;display:flex;flex-direction:column;}
+  #sheetStats{display:flex;gap:22px;margin-bottom:10px;flex-shrink:0;}
+  .stat .num{font-size:17px;font-weight:800;} .stat .lab{font-size:10.5px;color:var(--muted);margin-top:1px;}
+  .stat.vol .num{color:#4da3ff;} .stat.fit .num{color:#59d67c;} .stat.chg .num{color:#ffb95e;}
+  #list{overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:6px;}
+  .row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;transition:border-color .15s;}
+  .row.selected{border-color:var(--accent);background:#2a1d10;}
+  .row .rname{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .row .rdim{font-size:11px;color:var(--muted);margin-top:3px;}
+  .row .tag{display:inline-block;margin-top:4px;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px;}
+  .tag.up{background:#123a1e;color:#7fe0a0;} .tag.glass{background:#2a1d3a;color:#c9a3ff;}
+  .tag.wider{background:#3a2a12;color:#ffb95e;} .tag.fixed{background:#1f2733;color:#8fb8e0;}
+  #detail{position:absolute;top:60px;right:16px;left:16px;max-width:340px;margin-left:auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:12.5px;display:none;}
+  #detail.show{display:block;} #detail .dname{font-weight:800;font-size:14px;margin-bottom:6px;}
+  #detail .drow{display:flex;justify-content:space-between;color:var(--muted);padding:2px 0;} #detail .drow b{color:var(--text);font-weight:600;}
+  #detail .close{position:absolute;top:8px;right:10px;color:var(--muted);cursor:pointer;font-size:14px;}
+</style></head>
+<body><div id="app">
+  <div id="topbar"><div class="iconbtn">&#10005;</div>
+    <div id="titleblock"><div class="t">40HC &#39640;&#26588;</div><div class="s">All 12 crates &middot; single container</div></div>
+    <div class="iconbtn">&#10548;</div></div>
+  <div id="infobar"><span>&#128207; <b>12.02 &#215; 2.34 &#215; 2.65 m</b></span><span>&#9878; Max Load <b>26.50t</b></span></div>
+  <div id="banner"><b>All 12 fit in one 40HC.</b> Only <b>Steve-5</b> is packed wider (laid on its side). Everything else is upright exactly as shown &mdash; Alex&#39;s crates and all glass are untouched.</div>
+  <div id="legend">
+    <span><span class="sw" style="background:#a970ff"></span>Mike</span>
+    <span><span class="sw" style="background:#ff8a3d"></span>Steve</span>
+    <span><span class="sw" style="background:#3dd1c6"></span>Alex</span>
+    <span><span class="sw" style="background:#ffffff;border:1px solid #888"></span>glass = white edges</span>
+  </div>
+  <div id="canvasWrap"><div id="hint">Drag to rotate &middot; pinch/scroll to zoom &middot; tap a crate</div>
+    <div id="zoomCtrl"><div class="zoombtn active" id="labelToggle" title="Labels">Aa</div><div class="zoombtn" id="zoomIn">+</div><div class="zoombtn" id="zoomOut">&#8211;</div></div>
+    <div id="detail"><div class="close" id="detailClose">&#10005;</div><div class="dname" id="dName">&#8212;</div>
+      <div class="drow"><span>True size</span><b id="dDim">&#8212;</b></div>
+      <div class="drow"><span>Volume</span><b id="dVol">&#8212;</b></div>
+      <div class="drow"><span>Orientation</span><b id="dOrient">&#8212;</b></div>
+      <div class="drow"><span>Owner</span><b id="dOwner">&#8212;</b></div></div>
+  </div>
+  <div id="sheet"><div id="sheetStats">
+      <div class="stat vol"><div class="num" id="statVol">&#8212;</div><div class="lab">Volume used</div></div>
+      <div class="stat fit"><div class="num">12 / 12</div><div class="lab">Crates fitting</div></div>
+      <div class="stat chg"><div class="num">1</div><div class="lab">Packed wider</div></div>
+    </div><div id="list"></div></div>
+</div>
+<script>
+const DATA={"crates": {"Mike-1": {"px": 702, "py": 0, "pz": 126, "L": 481, "H": 107, "W": 101, "owner": "Mike", "status": "upright", "vol": 5.2, "trueDim": [481, 101, 107], "fixed": false}, "Mike-2": {"px": 702, "py": 0, "pz": 0, "L": 481, "H": 105, "W": 101, "owner": "Mike", "status": "upright", "vol": 5.1, "trueDim": [481, 101, 105], "fixed": false}, "Mike-3": {"px": 702, "py": 105, "pz": 0, "L": 264, "H": 131, "W": 84, "owner": "Mike", "status": "glass", "vol": 2.91, "trueDim": [264, 84, 131], "fixed": true}, "Mike-4": {"px": 702, "py": 105, "pz": 84, "L": 439, "H": 123, "W": 42, "owner": "Mike", "status": "glass", "vol": 2.27, "trueDim": [439, 42, 123], "fixed": true}, "Mike-5": {"px": 0, "py": 104, "pz": 0, "L": 111, "H": 113, "W": 50, "owner": "Mike", "status": "glass", "vol": 0.63, "trueDim": [111, 50, 113], "fixed": true}, "Steve-1": {"px": 1023, "py": 168, "pz": 126, "L": 172, "H": 95, "W": 101, "owner": "Steve", "status": "upright", "vol": 1.65, "trueDim": [172, 101, 95], "fixed": false}, "Steve-2": {"px": 0, "py": 0, "pz": 0, "L": 677, "H": 104, "W": 101, "owner": "Steve", "status": "upright", "vol": 7.11, "trueDim": [677, 101, 104], "fixed": false}, "Steve-3": {"px": 0, "py": 91, "pz": 101, "L": 677, "H": 103, "W": 101, "owner": "Steve", "status": "upright", "vol": 7.04, "trueDim": [677, 101, 103], "fixed": false}, "Steve-4": {"px": 0, "py": 0, "pz": 126, "L": 677, "H": 91, "W": 101, "owner": "Steve", "status": "upright", "vol": 6.22, "trueDim": [677, 101, 91], "fixed": false}, "Steve-5": {"px": 702, "py": 107, "pz": 126, "L": 362, "H": 61, "W": 90, "owner": "Steve", "status": "wider", "vol": 1.99, "trueDim": [362, 61, 90], "fixed": false}, "Alex-1": {"px": 111, "py": 104, "pz": 0, "L": 591, "H": 95, "W": 101, "owner": "Alex", "status": "upright", "vol": 5.67, "trueDim": [591, 101, 95], "fixed": true}, "Alex-2": {"px": 677, "py": 168, "pz": 126, "L": 346, "H": 95, "W": 101, "owner": "Alex", "status": "upright", "vol": 3.32, "trueDim": [346, 101, 95], "fixed": true}}};
+const CONTAINER={L:1202,H:265,W:234};
+const OWNER_COLOR={Mike:"#a970ff",Steve:"#ff8a3d",Alex:"#3dd1c6"};
+function owner(n){return n.split("-")[0];}
+function hexToInt(h){return parseInt(h.replace("#","0x"));}
+let showLabels=true, meshes={}, selected=null;
+const wrap=document.getElementById("canvasWrap");
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b0b0d);
+const camera=new THREE.PerspectiveCamera(45,1,1,6000);
+const renderer=new THREE.WebGLRenderer({antialias:true}); wrap.appendChild(renderer.domElement);
+const CL=CONTAINER.L/100,CH=CONTAINER.H/100,CW=CONTAINER.W/100;
+const center=new THREE.Vector3(CL/2,CH/2,CW/2);
+scene.add(new THREE.AmbientLight(0xffffff,0.66));
+let d1=new THREE.DirectionalLight(0xffffff,0.9);d1.position.set(6,10,6);scene.add(d1);
+let d2=new THREE.DirectionalLight(0xffffff,0.32);d2.position.set(-6,4,-6);scene.add(d2);
+const cont=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CL,CH,CW)),new THREE.LineBasicMaterial({color:0x555560}));
+cont.position.copy(center); scene.add(cont);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({color:0x141417,side:THREE.DoubleSide,transparent:true,opacity:0.6}));
+floor.rotation.x=Math.PI/2; floor.position.set(CL/2,0,CW/2); scene.add(floor);
+const group=new THREE.Group(); scene.add(group);
+
+function faceTex(text,hex,fw,fh,wider){
+  const base=256,asp=fw/fh; let cw,ch;
+  if(asp>=1){cw=Math.round(base*Math.min(asp,4));ch=base;}else{cw=base;ch=Math.round(base/Math.max(asp,0.25));}
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');
+  x.fillStyle=hex;x.fillRect(0,0,cw,ch);
+  x.strokeStyle=wider?"rgba(255,150,40,0.9)":"rgba(0,0,0,0.28)";x.lineWidth=Math.max(cw,ch)*(wider?0.06:0.03);
+  x.strokeRect(x.lineWidth/2,x.lineWidth/2,cw-x.lineWidth,ch-x.lineWidth);
+  const fs=Math.min(cw,ch)*0.24;x.font=`800 ${fs}px -apple-system,sans-serif`;x.textAlign="center";x.textBaseline="middle";
+  x.fillStyle="rgba(0,0,0,0.32)";x.fillText(text,cw/2+2,ch/2+2);x.fillStyle="#fff";x.fillText(text,cw/2,ch/2);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function crateMats(name,l,h,w,showText,wider){
+  const hex=OWNER_COLOR[owner(name)];
+  function mat(fw,fh){ return showText
+    ? new THREE.MeshStandardMaterial({map:faceTex(name,hex,fw,fh,wider),transparent:true,opacity:0.9,roughness:0.55})
+    : new THREE.MeshStandardMaterial({color:hexToInt(hex),transparent:true,opacity:0.9,roughness:0.55}); }
+  return [mat(w,h),mat(w,h),mat(l,w),mat(l,w),mat(l,h),mat(l,h)];
+}
+function clearGroup(){while(group.children.length)group.remove(group.children[0]);meshes={};}
+function build(){
+  clearGroup();
+  const cr=DATA.crates;
+  for(const name in cr){
+    const c=cr[name];const l=c.L/100,h=c.H/100,w=c.W/100,x=c.px/100,y=c.py/100,z=c.pz/100;
+    const geo=new THREE.BoxGeometry(l,h,w);
+    const mesh=new THREE.Mesh(geo,crateMats(name,l,h,w,showLabels,c.status==="wider"));
+    mesh.position.set(x+l/2,y+h/2,z+w/2);
+    mesh.userData={name};group.add(mesh);
+    const glass=c.status==="glass", wider=c.status==="wider";
+    const ec=glass?0xffffff:(wider?0xff9628:0x000000);
+    const eo=glass?0.7:(wider?0.9:0.4);
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:ec,transparent:true,opacity:eo}));
+    ed.position.copy(mesh.position);group.add(ed);
+    meshes[name]=mesh;
+  }
+  updatePanels();
+}
+let radius=9,theta=Math.PI*0.32,phi=Math.PI*0.38;const ZMIN=1.8,ZMAX=30;
+let dragging=false,lastX=0,lastY=0,pointers=new Set();
+function updateCamera(){camera.position.set(center.x+radius*Math.sin(phi)*Math.sin(theta),center.y+radius*Math.cos(phi),center.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(center);}
+renderer.domElement.addEventListener("pointerdown",e=>{pointers.add(e.pointerId);dragging=pointers.size===1;lastX=e.clientX;lastY=e.clientY;});
+window.addEventListener("pointerup",e=>{pointers.delete(e.pointerId);dragging=pointers.size===1;});
+window.addEventListener("pointercancel",e=>{pointers.delete(e.pointerId);dragging=false;});
+window.addEventListener("pointermove",e=>{if(!dragging||pointers.size!==1)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;theta-=dx*0.006;phi=Math.min(Math.max(phi-dy*0.006,0.15),Math.PI-0.15);updateCamera();});
+renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();radius=Math.min(Math.max(radius+e.deltaY*0.012,ZMIN),ZMAX);updateCamera();},{passive:false});
+function td(t){const dx=t[0].clientX-t[1].clientX,dy=t[0].clientY-t[1].clientY;return Math.sqrt(dx*dx+dy*dy);}
+let pS=null,pR=radius;
+renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2){dragging=false;pS=td(e.touches);pR=radius;}},{passive:false});
+renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2&&pS){e.preventDefault();radius=Math.min(Math.max(pR*(pS/td(e.touches)),ZMIN),ZMAX);updateCamera();}},{passive:false});
+renderer.domElement.addEventListener("touchend",e=>{if(e.touches.length<2)pS=null;},{passive:false});
+document.getElementById("zoomIn").addEventListener("click",()=>{radius=Math.max(radius-1.4,ZMIN);updateCamera();});
+document.getElementById("zoomOut").addEventListener("click",()=>{radius=Math.min(radius+1.4,ZMAX);updateCamera();});
+const ltb=document.getElementById("labelToggle");
+ltb.addEventListener("click",()=>{showLabels=!showLabels;ltb.classList.toggle("active",showLabels);build();});
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let dX=0,dY=0;
+renderer.domElement.addEventListener("pointerdown",e=>{dX=e.clientX;dY=e.clientY;});
+renderer.domElement.addEventListener("pointerup",e=>{if(pointers.size>0)return;if(Math.abs(e.clientX-dX)>5||Math.abs(e.clientY-dY)>5)return;
+  const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(Object.values(meshes));if(h.length)selectCrate(h[0].object.userData.name);});
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+window.addEventListener("resize",resize);
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera);}
+function fmtVol(v){return v.toFixed(2)+" m\u00b3";}
+function statusTag(s){return s==="glass"?'<span class="tag glass">Glass \u00b7 upright</span>':s==="wider"?'<span class="tag wider">Packed wider</span>':'<span class="tag up">Upright</span>';}
+function updatePanels(){
+  const cr=DATA.crates;const names=Object.keys(cr);
+  const tv=names.reduce((s,n)=>s+cr[n].vol,0);
+  document.getElementById("statVol").textContent=(100*tv/((CONTAINER.L*CONTAINER.W*CONTAINER.H)/1e6)).toFixed(1)+"%";
+  const list=document.getElementById("list");list.innerHTML="";
+  names.sort().forEach(name=>{const c=cr[name];const td=c.trueDim;
+    const row=document.createElement("div");row.className="row";row.dataset.name=name;
+    row.innerHTML=`<div class="rname"><span class="dot" style="background:${OWNER_COLOR[owner(name)]}"></span>${name}</div>
+      <div class="rdim">${td[0]}\u00d7${td[1]}\u00d7${td[2]} cm \u00b7 ${fmtVol(c.vol)}</div>
+      ${statusTag(c.status)}${c.fixed?'<span class="tag fixed">Fixed</span>':''}`;
+    row.addEventListener("click",()=>selectCrate(name));list.appendChild(row);});
+}
+function selectCrate(name){
+  selected=name;document.querySelectorAll(".row").forEach(r=>r.classList.toggle("selected",r.dataset.name===name));
+  const c=DATA.crates[name],td=c.trueDim;
+  document.getElementById("dName").textContent=name;
+  document.getElementById("dDim").textContent=`${td[0]} \u00d7 ${td[1]} \u00d7 ${td[2]} cm`;
+  document.getElementById("dVol").textContent=fmtVol(c.vol);
+  document.getElementById("dOrient").textContent=c.status==="glass"?"Upright (glass \u2014 no stacking)":c.status==="wider"?"Packed wider / laid on side":"Upright (as shown)";
+  document.getElementById("dOwner").textContent=c.owner+(c.fixed?" (fixed \u2014 no change)":"");
+  document.getElementById("detail").classList.add("show");
+  Object.entries(meshes).forEach(([n,m])=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>mm.opacity=(n===name)?1.0:0.38);});
+}
+document.getElementById("detailClose").addEventListener("click",()=>{document.getElementById("detail").classList.remove("show");
+  Object.values(meshes).forEach(m=>{(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>mm.opacity=0.9);});
+  document.querySelectorAll(".row").forEach(r=>r.classList.remove("selected"));selected=null;});
+resize();updateCamera();build();animate();
+</script></body></html>
