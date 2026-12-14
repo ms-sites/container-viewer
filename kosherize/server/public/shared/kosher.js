@@ -1,46 +1,50 @@
 // Kosherize rules engine.
 // Pure ES module with no dependencies: the server imports it for the API and
-// the browser imports it so kashrus options apply instantly without a round trip.
+// the browser imports it so kashrut options apply instantly without a round trip.
 //
 // This is a guide for home cooks, not a psak. The UI always shows a
 // "consult your rabbi" note and every packaged item still needs a reliable hechsher.
 
-/** The options a user can turn on. Order here is the order shown on screen. */
+/** The options a user can turn on. Order here is the order shown on screen.
+ *  Written for Edot HaMizrach: the rulings of Maran (Shulchan Aruch / Beit Yosef)
+ *  are the default, and kitniyot are permitted on Pesach. */
 export const KOSHER_OPTIONS = [
-  { id: 'glatt', label: 'Glatt kosher', group: 'Meat & poultry',
-    help: 'Beef, veal and lamb must be Glatt; poultry from a mehadrin hechsher.' },
   { id: 'beitYosef', label: 'Beit Yosef', group: 'Meat & poultry',
-    help: 'Chalak Beit Yosef meat, Beit Yosef shechita poultry, and Sephardic customs (e.g. fish with dairy).' },
-  { id: 'kemachYashan', label: 'Kemach Yashan (Yoshon)', group: 'Grains & bread',
+    help: 'Chalak Beit Yosef meat and Beit Yosef shechita poultry, following Maran.' },
+  { id: 'glatt', label: 'Glatt', group: 'Meat & poultry',
+    help: 'Glatt meat when Chalak Beit Yosef is not available (Beit Yosef takes priority).' },
+  { id: 'kemachYashan', label: 'Kemach Yashan', group: 'Grains & bread',
     help: 'Wheat, barley, oats, rye and spelt products must be Yashan.' },
-  { id: 'pasYisrael', label: 'Pas Yisrael', group: 'Grains & bread',
-    help: 'Store-bought bread, crackers and baked goods must be Pas Yisrael.' },
+  { id: 'pasYisrael', label: 'Pat Yisrael', group: 'Grains & bread',
+    help: 'Bread, crackers and baked goods from a Jewish bakery.' },
   { id: 'chalavYisrael', label: 'Chalav Yisrael', group: 'Dairy',
-    help: 'All milk, cheese, butter, cream and yogurt must be Chalav Yisrael.' },
+    help: 'Milk, cheese, butter, cream and yogurt must be Chalav Yisrael.' },
   { id: 'bishulYisrael', label: 'Bishul Yisrael', group: 'Cooking',
-    help: 'Adds a reminder that a Jew lights the fire, and flags cooked store-bought items.' },
-  { id: 'bugChecked', label: 'Bug-checked produce', group: 'Produce',
-    help: 'Flags leafy greens, herbs, berries and other produce that must be checked or bought certified insect-free.' },
+    help: 'Per Maran, a Jew places the food on the fire. Also flags cooked store-bought items.' },
+  { id: 'bugChecked', label: 'Checked produce', group: 'Produce',
+    help: 'Flags greens, herbs, berries and other produce to check or buy insect-free.' },
   { id: 'mevushal', label: 'Mevushal wine', group: 'Wine',
     help: 'Wine and grape juice must be mevushal.' },
-  { id: 'pesach', label: 'Kosher for Pesach', group: 'Pesach',
-    help: 'Replaces chametz and requires Kosher for Passover certification.' },
-  { id: 'kitniyot', label: 'I eat kitniyot on Pesach', group: 'Pesach', requires: 'pesach',
-    help: 'Sephardic custom. Leave off to replace rice, corn, legumes and similar.' },
-  { id: 'nonGebrokts', label: 'Non-gebrokts', group: 'Pesach', requires: 'pesach',
-    help: 'No matzah or matzah meal that touches liquid.' },
+  { id: 'pesach', label: 'Kasher l’Pesach', group: 'Pesach',
+    help: 'Replaces chametz. Kitniyot stay, following the custom of Edot HaMizrach.' },
+  { id: 'noRice', label: 'No rice on Pesach', group: 'Pesach', requires: 'pesach',
+    help: 'For families whose minhag is not to eat rice on Pesach, as in many Moroccan homes.' },
 ];
 
 export const MEAL_TYPES = [
   { id: 'auto', label: 'Auto' },
-  { id: 'meat', label: 'Fleishig (meat)' },
-  { id: 'dairy', label: 'Milchig (dairy)' },
+  { id: 'meat', label: 'Basari' },
+  { id: 'dairy', label: 'Chalavi' },
   { id: 'parve', label: 'Parve' },
 ];
+
+export const MEAL_NAMES = { meat: 'Basari', dairy: 'Chalavi', parve: 'Parve' };
 
 export const DEFAULT_SETTINGS = Object.freeze({
   mealType: 'auto',
   ...Object.fromEntries(KOSHER_OPTIONS.map((o) => [o.id, false])),
+  beitYosef: true,
+  bishulYisrael: true,
 });
 
 // A substitute. kind/tags describe the substitute itself so labels (Glatt,
@@ -59,12 +63,11 @@ const fishSub = (name, short, note, tags = []) => sub(name, short, note, 'fish',
 //   treif       never kosher; must be replaced (subs keyed by meal type)
 //   minorFish   fish used as a flavouring (problem in a meat dish)
 //   grain5      one of the five grains (Yashan, chametz)
-//   pas         baked bread product (Pas Yisrael)
+//   pas         baked bread product (Pat Yisrael)
 //   wine        grape wine / juice (must be kosher; mevushal option)
 //   bugs        produce that needs checking for insects
-//   kitniyot    kitniyot on Pesach
+//   kitniyot    kitniyot on Pesach (permitted; need Pesach certification)
 //   chametz     chametz on Pesach (most grain5 items)
-//   gebrokts    matzah product that may get wet
 //   hechsher    packaged item that needs a reliable hechsher
 //   cooked      cooked/prepared store item (Bishul Yisrael)
 //   liver       must be broiled
@@ -220,40 +223,38 @@ const INGREDIENTS = [
     reason: 'Grape-based vinegar must be kosher-certified.' },
 
   // ---------- Grains & baked goods ----------
-  { key: 'matzah', kind: 'other', tags: ['gebrokts', 'grain5', 'hechsher', 'pas'], match: /\bmatz[oa]h?( meal| cake meal| farfel)?\b|\bmatzo\b/ },
+  { key: 'matzah', kind: 'other', tags: ['grain5', 'hechsher', 'pas'], match: /\bmatz[oa]h?( meal| cake meal| farfel)?\b|\bmatzo\b/ },
   { key: 'bread', kind: 'other', tags: ['grain5', 'pas', 'chametz', 'hechsher'],
     match: /\bbread\b|\bbuns?\b|\brolls?\b|\bbagels?\b|\bpitas?\b|\bbaguette\b|\bbrioche\b|\bchallah\b|\bcroissants?\b|\bcrackers?\b|\bcroutons?\b|\bbreadcrumbs?\b|\bpanko\b|\bflour tortillas?\b|\bnaan\b|\blavash\b|\bpuff pastry\b|\bphyllo\b|\bfilo\b|\bpie crust\b|\bpizza dough\b|\bcookies?\b|\bgraham\b|\bladyfingers\b|\bsponge cake\b|\bwonton wrappers?\b|\bdumpling wrappers?\b|\begg roll wrappers?\b/,
     exclude: /\bcorn tortillas?\b|\bbread flour\b|\bshortbread\b/,
-    pesachSub: sub('Kosher for Passover equivalent (matzah meal for crumbs, matzah for bread)', 'Pesach matzah meal'),
-    gebroktsFree: sub('ground almonds or potato starch', 'ground almonds') },
+    pesachSub: sub('Kasher l’Pesach equivalent (matzah meal for crumbs, matzah for bread)', 'matzah meal') },
   { key: 'pasta', kind: 'other', tags: ['grain5', 'chametz', 'hechsher'],
     match: /\bpasta\b|\bspaghetti\b|\bpenne\b|\bfettuccine\b|\blinguine\b|\bmacaroni\b|\blasagna\b|\borzo\b|\bnoodles?\b|\bravioli\b|\btortellini\b|\bgnocchi\b|\bcouscous\b|\budon\b|\bramen\b|\brigatoni\b|\bfusilli\b|\bfarfalle\b|\btagliatelle\b|\bvermicelli\b/,
     exclude: /\brice noodles?\b|\bglass noodles?\b|\bzucchini noodles?\b/,
-    pesachSub: sub('Kosher for Passover noodles, spaghetti squash, or zucchini noodles', 'Pesach noodles') },
+    pesachSub: sub('Kasher l’Pesach noodles, spaghetti squash, or zucchini noodles', 'Pesach noodles') },
   { key: 'flour', kind: 'other', tags: ['grain5', 'chametz', 'bugs'],
     match: /\bflour\b|\bsemolina\b|\bbulgur\b|\bfarro\b|\bfreekeh\b|\bwheat\b|\bspelt\b|\brye\b|\bbarley\b|\boats?\b|\boatmeal\b|\bseitan\b|\bvital wheat gluten\b|\bwheat germ\b|\bbran\b|\bgranola\b|\bcereal\b/,
     exclude: /\b(almond|coconut|rice|corn|chickpea|potato|tapioca|cassava|buckwheat|oat milk|gluten[- ]free)\b/,
-    pesachSub: sub('potato starch + Kosher for Passover cake meal (or ground almonds)', 'potato starch and cake meal'),
-    gebroktsFree: sub('potato starch or ground almonds', 'potato starch') },
+    pesachSub: sub('potato starch + Kasher l’Pesach cake meal (or ground almonds)', 'potato starch and cake meal') },
   { key: 'beer', kind: 'other', tags: ['grain5', 'chametz', 'hechsher'], match: /\bbeer\b|\bale\b|\blager\b|\bstout\b|\bmalt\b|\bwhisk(e)?y\b|\bbourbon\b|\bvodka\b|\bsake\b/,
-    pesachSub: sub('Kosher for Passover wine or broth', 'Pesach wine') },
+    pesachSub: sub('Kasher l’Pesach wine or broth', 'Pesach wine') },
   { key: 'soy-sauce', kind: 'other', tags: ['chametz', 'kitniyot', 'hechsher'], match: /\bsoy sauce\b|\bshoyu\b|\bteriyaki\b|\bhoisin\b|\bmiso\b|\bgochujang\b/,
     exclude: /\btamari\b/,
-    pesachSub: sub('Kosher for Passover soy-free "soy sauce" or coconut aminos (KFP)', 'KFP coconut aminos') },
+    pesachSub: sub('Kasher l’Pesach soy sauce (kitniyot) or coconut aminos', 'Pesach soy sauce') },
 
   // ---------- Kitniyot ----------
   { key: 'rice', kind: 'other', tags: ['kitniyot', 'bugs'], match: /\brice\b|\brisotto\b|\barborio\b|\bbasmati\b|\bjasmine rice\b|\brice noodles?\b/,
     exclude: /\bcauliflower rice\b|\brice vinegar\b/,
-    kitniyotSub: sub('cauliflower rice (check for insects) or KFP quinoa (if your community accepts it)', 'cauliflower rice', undefined, 'other', ['bugs']) },
+    noRiceSub: sub('cauliflower rice (check for insects) or quinoa', 'cauliflower rice', undefined, 'other', ['bugs']) },
   { key: 'corn', kind: 'other', tags: ['kitniyot'], match: /\bcorn\b|\bcornstarch\b|\bcornmeal\b|\bpolenta\b|\bmaize\b|\bgrits\b|\bcorn syrup\b|\bcorn tortillas?\b|\bpopcorn\b/,
     exclude: /\bpeppercorns?\b|\bcorned\b/,
-    kitniyotSub: sub('potato starch (for thickening) or a KFP alternative', 'potato starch') },
+  },
   { key: 'legumes', kind: 'other', tags: ['kitniyot', 'bugs'],
     match: /\bbeans?\b|\blentils?\b|\bchickpeas?\b|\bgarbanzo\b|\bpeas\b|\bedamame\b|\btofu\b|\btempeh\b|\bhummus\b|\bfalafel\b|\bpeanuts?\b|\bsoy\b|\bsoybeans?\b/,
     exclude: /\bgreen beans?\b|\bvanilla beans?\b|\bcoffee beans?\b|\bcocoa beans?\b|\bjelly beans?\b/,
-    kitniyotSub: sub('diced potatoes, mushrooms, or omit', 'potatoes', undefined, 'other', []) },
+  },
   { key: 'seeds-kitniyot', kind: 'other', tags: ['kitniyot'], match: /\bsesame\b|\btahini\b|\bmustard\b|\bpoppy seeds?\b|\bfennel seeds?\b|\bcumin\b|\bcoriander seeds?\b|\bsunflower seeds?\b|\bbuckwheat\b|\bmillet\b/,
-    kitniyotSub: sub('omit, or a KFP-certified substitute', 'omit', undefined, 'other', []) },
+  },
 
   { key: 'eggs', kind: 'egg', tags: ['eggs'], match: /\beggs?\b|\byolks?\b|\begg whites?\b/ },
 
@@ -314,14 +315,14 @@ function pickTreifSub(entry, meal) {
 }
 
 /**
- * Apply kashrus settings to a recipe.
+ * Apply kashrut settings to a recipe.
  * @param {object} recipe  { title, ingredients: [{name, quantity, unit, notes}], steps: [string], ... }
  * @param {object} settings  see DEFAULT_SETTINGS
  * @returns {{recipe: object, mealType: string, detected: object, changes: object[], warnings: string[], notes: string[]}}
  */
 export function kosherize(recipe, settings = {}) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
-  if (!s.pesach) { s.kitniyot = false; s.nonGebrokts = false; }
+  if (!s.pesach) s.noRice = false;
 
   const ingredients = (recipe.ingredients || []).map((i) => (typeof i === 'string' ? { name: i } : { ...i }));
   const detected = detectMealType(ingredients);
@@ -342,8 +343,10 @@ export function kosherize(recipe, settings = {}) {
   const out = ingredients.map((ing, index) => {
     const text = ingredientText(ing);
     const entry = classifyIngredient(text);
-    const result = { ...ing, labels: [], kashrusNotes: [], changed: false };
+    const result = { ...ing, labels: [], kashrutNotes: [], changed: false };
     if (!entry || entry.kosherIf) {
+      result.category = 'other';
+      if (s.pesach && entry) result.labels.push('Kasher l’Pesach');
       return result;
     }
 
@@ -372,18 +375,12 @@ export function kosherize(recipe, settings = {}) {
 
     // 4. Pesach.
     if (!replacement && s.pesach) {
-      if (s.nonGebrokts && entry.gebroktsFree && (entry.tags.includes('gebrokts') || entry.tags.includes('chametz'))) {
-        replacement = entry.gebroktsFree;
-        reason = 'Chametz on Pesach; non-gebrokts so no matzah meal.';
-      } else if (entry.tags.includes('gebrokts') && s.nonGebrokts) {
-        replacement = sub('potato starch or ground almonds', 'potato starch');
-        reason = 'Non-gebrokts: matzah should not touch liquid.';
-      } else if (entry.tags.includes('chametz') && entry.pesachSub) {
+      if (entry.tags.includes('chametz') && entry.pesachSub) {
         replacement = entry.pesachSub;
         reason = 'Chametz is forbidden on Pesach.';
-      } else if (entry.tags.includes('kitniyot') && !s.kitniyot && entry.kitniyotSub) {
-        replacement = entry.kitniyotSub;
-        reason = 'Kitniyot (Ashkenazic custom on Pesach).';
+      } else if (entry.noRiceSub && s.noRice) {
+        replacement = entry.noRiceSub;
+        reason = 'Family minhag: no rice on Pesach.';
       }
     }
 
@@ -393,7 +390,7 @@ export function kosherize(recipe, settings = {}) {
       result.name = replacement.name;
       result.changed = true;
       result.reason = reason;
-      if (replacement.note) result.kashrusNotes.push(replacement.note);
+      if (replacement.note) result.kashrutNotes.push(replacement.note);
       changes.push({ index, from: ing.name, to: replacement.name, reason });
       if (replacement.short && replacement.short !== 'omit') stepReplacements.push([replaceRe, replacement.short]);
       // Labels below describe the substitute (e.g. beef fry -> Glatt).
@@ -419,24 +416,25 @@ export function kosherize(recipe, settings = {}) {
     }
     if (k === 'fish' && !tags.includes('minorFish')) hasFishMain = true;
     if (tags.includes('grain5') && s.kemachYashan) result.labels.push('Yashan');
-    if (tags.includes('pas') && s.pasYisrael) result.labels.push('Pas Yisrael');
+    if (tags.includes('pas') && s.pasYisrael) result.labels.push('Pat Yisrael');
     if (tags.includes('wine')) result.labels.push(s.mevushal ? 'Kosher mevushal' : 'Kosher wine');
     if (tags.includes('hechsher') && !result.labels.length) result.labels.push('Hechsher required');
     if (tags.includes('cooked') && s.bishulYisrael) result.labels.push('Bishul Yisrael');
-    if (s.pesach) result.labels.push('Kosher for Passover');
+    if (s.pesach) result.labels.push(tags.includes('kitniyot') ? 'Kitniyot, kasher l’Pesach' : 'Kasher l’Pesach');
     if (tags.includes('bugs') && s.bugChecked) {
       result.labels.push('Check for insects');
-      result.kashrusNotes.push(bugNote(effective.key));
+      result.kashrutNotes.push(bugNote(effective.key));
     }
     if (tags.includes('eggs')) notes.add('Crack eggs into a glass one at a time and discard any with blood spots.');
     if (tags.includes('liver')) {
-      result.kashrusNotes.push('Liver must be kashered by broiling over an open flame before any other cooking.');
+      result.kashrutNotes.push('Liver must be kashered by broiling over an open flame before any other cooking.');
       warnings.push('Liver cannot be kashered by salting — broil it first (or buy pre-broiled kosher liver).');
     }
     if (!result.changed && entry.reason && (tags.includes('hechsher') || tags.includes('wine'))) {
-      result.kashrusNotes.push(entry.reason);
+      result.kashrutNotes.push(entry.reason);
     }
     result.labels = [...new Set(result.labels)];
+    result.category = categoryOf(effective);
     return result;
   });
 
@@ -445,20 +443,20 @@ export function kosherize(recipe, settings = {}) {
     warnings.push('This recipe has both fish and meat. They are not cooked together; serve fish as a separate course with separate cutlery, and eat or drink something in between.');
   }
   if (hasFishMain && hasDairyAfter && s.beitYosef) {
-    warnings.push('Following Beit Yosef, many avoid cooking fish together with milk or cheese (butter is treated more leniently by some). Ask your rav.');
+    warnings.push('Following Maran (Beit Yosef, Yoreh De’ah 87), many of Edot HaMizrach do not cook fish with milk or cheese; some are lenient with butter. Ask your rav.');
   }
-  if (s.bishulYisrael || s.beitYosef) {
+  if (s.bishulYisrael) {
     usedFire = true;
-    notes.add(s.beitYosef
-      ? 'Bishul Yisrael (Sephardic practice): a Jew should place the food on the fire or in the oven.'
-      : 'Bishul Yisrael: a Jew should light the stove or oven.');
+    notes.add('Bishul Yisrael: per Maran (Yoreh De’ah 113), a Jew places the food on the fire or in the oven; lighting the flame alone is not enough.');
   }
-  if (s.pesach) notes.add('Use Pesach utensils and ingredients certified Kosher for Passover.');
-  if (s.pesach && s.kitniyot) notes.add('Check rice and legumes carefully for chametz grains before Pesach.');
-  if (mealType === 'meat') notes.add('Use your fleishig (meat) utensils.');
-  if (mealType === 'dairy') notes.add('Use your milchig (dairy) utensils.');
+  if (s.pesach) notes.add('Use Pesach dishes, and ingredients that are kasher l’Pesach.');
+  if (s.pesach && out.some((i) => i.labels.some((l) => l.startsWith('Kitniyot')))) {
+    notes.add('Kitniyot are permitted for Edot HaMizrach. Check rice and legumes for chametz grains before Pesach (many check three times).');
+  }
+  if (mealType === 'meat') notes.add('Use your basari dishes, and wait six hours after eating meat before eating dairy.');
+  if (mealType === 'dairy') notes.add('Use your chalavi dishes.');
   if (mealType === 'parve') notes.add('Keep it parve: use parve utensils so it can be served with meat or dairy.');
-  notes.add('All packaged ingredients need a reliable hechsher. This is a guide — ask your rav for halachic questions.');
+  notes.add('Every packaged ingredient needs a reliable hechsher (teudat kashrut). This is a guide; ask your rav any halachic question.');
 
   // Rewrite steps with the substitutes.
   const steps = (recipe.steps || []).map((step) => {
@@ -484,6 +482,16 @@ export function kosherize(recipe, settings = {}) {
     notes: [...notes],
     usedFire,
   };
+}
+
+/** Picture group for an ingredient: meat, poultry, fish, dairy, egg, grain, produce, wine, other. */
+function categoryOf(e) {
+  if (['meat', 'poultry', 'fish', 'dairy', 'egg'].includes(e.kind)) return e.kind;
+  const t = e.tags || [];
+  if (t.includes('wine')) return 'wine';
+  if (t.includes('grain5') || t.includes('chametz') || e.key === 'rice') return 'grain';
+  if (t.includes('bugs') || t.includes('kitniyot')) return 'produce';
+  return 'other';
 }
 
 function matchCase(source, replacement) {

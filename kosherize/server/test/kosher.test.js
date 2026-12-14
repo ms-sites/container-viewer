@@ -46,10 +46,10 @@ test('peanut butter in a step is not rewritten when butter is swapped', () => {
 
 test('kashrus option labels', () => {
   const r = { title: 't', ingredients: ing('ground beef', 'chicken', 'flour', 'romaine lettuce', 'red wine', 'pita bread'), steps: [] };
-  const out = kosherize(r, { glatt: true, kemachYashan: true, pasYisrael: true, bugChecked: true, mevushal: true });
+  const out = kosherize(r, { beitYosef: false, glatt: true, kemachYashan: true, pasYisrael: true, bugChecked: true, mevushal: true });
   assert.deepEqual(byOriginal(out, 'ground beef').labels, ['Glatt kosher']);
   assert.ok(byOriginal(out, 'flour').labels.includes('Yashan'));
-  assert.ok(byOriginal(out, 'pita bread').labels.includes('Pas Yisrael'));
+  assert.ok(byOriginal(out, 'pita bread').labels.includes('Pat Yisrael'));
   assert.ok(byOriginal(out, 'romaine lettuce').labels.includes('Check for insects'));
   assert.ok(byOriginal(out, 'red wine').labels.includes('Kosher mevushal'));
 
@@ -63,8 +63,8 @@ test('kashrus option labels', () => {
 });
 
 test('substitutes get labels for what is actually used', () => {
-  const out = kosherize({ title: 't', ingredients: ing('chicken', 'bacon'), steps: [] }, { glatt: true });
-  assert.deepEqual(byOriginal(out, 'bacon').labels, ['Glatt kosher']);
+  const out = kosherize({ title: 't', ingredients: ing('chicken', 'bacon'), steps: [] });
+  assert.ok(byOriginal(out, 'bacon').labels.includes('Chalak Beit Yosef'), 'Beit Yosef is the default');
 });
 
 test('fish flavourings in a meat dish, and fish + meat warning', () => {
@@ -78,23 +78,30 @@ test('Beit Yosef warns about fish with dairy', () => {
   assert.ok(out.warnings.some((w) => /Beit Yosef/.test(w)));
 });
 
-test('Pesach: chametz and kitniyot', () => {
-  const r = { title: 't', ingredients: ing('all-purpose flour', 'white rice', 'panko breadcrumbs', 'matzah meal'), steps: [] };
-  const ashk = kosherize(r, { pesach: true });
-  assert.ok(byOriginal(ashk, 'all-purpose flour').changed);
-  assert.ok(byOriginal(ashk, 'white rice').changed);
-  assert.match(byOriginal(ashk, 'panko breadcrumbs').name, /matzah meal/i);
-  assert.equal(byOriginal(ashk, 'matzah meal').changed, false);
+test('Pesach for Edot HaMizrach: chametz replaced, kitniyot kept', () => {
+  const r = { title: 't', ingredients: ing('all-purpose flour', 'white rice', 'chickpeas', 'panko breadcrumbs', 'matzah meal'), steps: [] };
+  const out = kosherize(r, { pesach: true });
+  assert.ok(byOriginal(out, 'all-purpose flour').changed);
+  assert.match(byOriginal(out, 'panko breadcrumbs').name, /matzah meal/i);
+  assert.equal(byOriginal(out, 'white rice').changed, false);
+  assert.equal(byOriginal(out, 'chickpeas').changed, false);
+  assert.ok(byOriginal(out, 'chickpeas').labels.includes('Kitniyot, kasher l’Pesach'));
+  assert.equal(byOriginal(out, 'matzah meal').changed, false, 'gebrokts is fine');
+  assert.ok(out.notes.some((n) => /Kitniyot are permitted/.test(n)));
 
-  const seph = kosherize(r, { pesach: true, kitniyot: true });
-  assert.equal(byOriginal(seph, 'white rice').changed, false);
+  const noRice = kosherize(r, { pesach: true, noRice: true });
+  assert.ok(byOriginal(noRice, 'white rice').changed);
+  assert.equal(byOriginal(noRice, 'chickpeas').changed, false);
 
-  const nonGeb = kosherize(r, { pesach: true, nonGebrokts: true });
-  assert.ok(byOriginal(nonGeb, 'matzah meal').changed);
-  assert.match(byOriginal(nonGeb, 'panko breadcrumbs').name, /almond|potato/);
+  assert.equal(kosherize(r, { noRice: true }).changes.length, 0, 'no-rice does nothing outside Pesach');
+});
 
-  const off = kosherize(r, { kitniyot: true, nonGebrokts: true });
-  assert.equal(off.changes.length, 0, 'Pesach sub-options do nothing when Pesach is off');
+test('defaults follow Maran: Beit Yosef, Bishul Yisrael, six-hour wait, Basari terms', () => {
+  const out = kosherize({ title: 't', ingredients: ing('lamb shoulder'), steps: [] });
+  assert.deepEqual(byOriginal(out, 'lamb shoulder').labels, ['Chalak Beit Yosef']);
+  assert.ok(out.notes.some((n) => /six hours/.test(n)));
+  assert.ok(out.notes.some((n) => /places the food on the fire/.test(n)));
+  assert.equal(byOriginal(out, 'lamb shoulder').category, 'meat');
 });
 
 test('prep notes from the recipe are kept', () => {
