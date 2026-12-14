@@ -1,0 +1,11 @@
+{
+  "name": "Kosherize",
+  "short_name": "Kosherize",
+  "description": "Share a cooking video and get the recipe, made kasher your way.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#d9d2c8",
+  "theme_color": "#d9d2c8",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
+  "share_target": { "action": "/share", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}

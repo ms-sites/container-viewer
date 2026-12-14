@@ -1,0 +1,22 @@
+{
+  "name": "kosherize-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.js'",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
