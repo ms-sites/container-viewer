@@ -1,4 +1,5 @@
 import express from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
@@ -10,12 +11,27 @@ import { kosherize, KOSHER_OPTIONS, MEAL_TYPES, DEFAULT_SETTINGS } from '../publ
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The visitor's IP. Behind the Cloudflare Pages proxy every request arrives from
+ * Cloudflare, so the proxy passes the real address in x-kosherize-client-ip and
+ * proves it with the shared PROXY_SECRET; without a matching secret the header is ignored.
+ */
+export function clientIp(req, proxySecret) {
+  const given = req.get('x-kosherize-proxy');
+  const ip = req.get('x-kosherize-client-ip');
+  if (proxySecret && given && ip) {
+    const a = Buffer.from(given), b = Buffer.from(proxySecret);
+    if (a.length === b.length && timingSafeEqual(a, b)) return ip;
+  }
+  return req.ip;
+}
+
 /** Simple fixed-window rate limiter: extraction costs money, so cap it per IP. */
-function rateLimit({ windowMs, max }) {
+function rateLimit({ windowMs, max, keyOf = (req) => req.ip }) {
   const hits = new Map();
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip;
+    const key = keyOf(req);
     const entry = hits.get(key);
     if (!entry || entry.reset < now) hits.set(key, { count: 1, reset: now + windowMs });
     else if (++entry.count > max) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
@@ -42,12 +58,15 @@ function validRecipe(r) {
  * @param {string} [opts.authSecret]
  * @param {Function} [opts.extract]  override recipe extraction (tests)
  * @param {Function} [opts.fetchSource]  override link fetching (tests)
+ * @param {string} [opts.proxySecret]  shared secret of the Cloudflare Pages proxy
  */
 export function createApp(opts = {}) {
   const db = openDb(opts.dbFile);
   const tokens = makeTokenService(opts.authSecret || process.env.AUTH_SECRET);
   const extract = opts.extract || claudeExtract;
   const getSource = opts.fetchSource || fetchSource;
+  const proxySecret = opts.proxySecret ?? process.env.PROXY_SECRET;
+  const keyOf = (req) => clientIp(req, proxySecret);
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '256kb' }));
@@ -73,7 +92,7 @@ export function createApp(opts = {}) {
   });
 
   // ---------- Extract a recipe from a shared link (no account needed) ----------
-  app.post('/api/extract', rateLimit({ windowMs: 10 * 60_000, max: Number(process.env.EXTRACT_RATE_LIMIT || 20) }), async (req, res) => {
+  app.post('/api/extract', rateLimit({ windowMs: 10 * 60_000, max: Number(process.env.EXTRACT_RATE_LIMIT || 20), keyOf }), async (req, res) => {
     try {
       const url = findUrl(req.body?.url);
       const pastedText = typeof req.body?.text === 'string' ? req.body.text.slice(0, 20_000).trim() : '';
@@ -124,7 +143,7 @@ export function createApp(opts = {}) {
   });
 
   // ---------- Accounts (optional) ----------
-  app.post('/api/auth/signup', rateLimit({ windowMs: 60 * 60_000, max: 20 }), (req, res) => {
+  app.post('/api/auth/signup', rateLimit({ windowMs: 60 * 60_000, max: 20, keyOf }), (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
@@ -135,7 +154,7 @@ export function createApp(opts = {}) {
     res.status(201).json({ token: tokens.issue(Number(lastInsertRowid)), email, settings: JSON.parse(settings) });
   });
 
-  app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, max: 30 }), (req, res) => {
+  app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, max: 30, keyOf }), (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const user = db.prepare('SELECT id, password_hash, settings FROM users WHERE email = ?').get(email);
     if (!user || !verifyPassword(String(req.body?.password || ''), user.password_hash)) {

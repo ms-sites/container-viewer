@@ -6,3 +6,4 @@ server/data/
 ios/*.xcodeproj
 ios/build/
 .hallmark/
+.wrangler/

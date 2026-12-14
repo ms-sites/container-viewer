@@ -1,0 +1,32 @@
+# Runs the Kosherize API behind a Cloudflare Tunnel. No ports are opened on the host:
+# cloudflared connects out to Cloudflare and forwards the API hostname to the app.
+# The website itself is served by Cloudflare Pages (see DEPLOY.md).
+#
+#   cp server/.env.example .env   # fill in ANTHROPIC_API_KEY, AUTH_SECRET, PROXY_SECRET, TUNNEL_TOKEN
+#   docker compose up -d --build
+#
+# In the Cloudflare dashboard, give the tunnel a public hostname whose service is
+# http://app:3000.
+services:
+  app:
+    build: ./server
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_FILE: /data/kosherize.db
+    volumes:
+      - kosherize-data:/data
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env}
+    depends_on:
+      - app
+
+volumes:
+  kosherize-data:

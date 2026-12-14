@@ -39,7 +39,7 @@ node --env-file=.env --disable-warning=ExperimentalWarning src/server.js
 npm test
 ```
 
-Open http://localhost:3000. Deploy anywhere that runs Node 22+ or Docker (`server/Dockerfile`, mount `/data` for the SQLite file).
+Open http://localhost:3000. Deploy anywhere that runs Node 22+ or Docker (`server/Dockerfile`, mount `/data` for the SQLite file). To publish it with Cloudflare Pages (the website) and a Cloudflare Tunnel (the API), see [DEPLOY.md](DEPLOY.md).
 
 API: `POST /api/extract {url | text}`, `POST /api/kosherize {recipe, settings}`, `GET /api/config`, `POST /api/auth/signup|login`, `GET|PUT /api/me/settings`, `GET|POST|DELETE /api/me/recipes`, `DELETE /api/me`.
 
