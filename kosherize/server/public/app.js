@@ -37,6 +37,11 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** A spice-coloured tile holding the icon for a kind of ingredient. */
+function catTile(category = 'other') {
+  return h('span', { class: `cat cat-${category}` }, ico(category));
+}
+
 /** A Lucide icon from the app's own static set (never user content). */
 function ico(name, size) {
   const span = h('span', { class: 'ico', 'aria-hidden': 'true' });
@@ -97,6 +102,7 @@ function renderHeroSheet(mealType) {
   if (!list) return;
   const result = kosherize(SAMPLE, { ...DEFAULT_SETTINGS, mealType });
   list.replaceChildren(...result.recipe.ingredients.map((i) => h('li', { class: i.changed ? 'swap' : '' },
+    catTile(i.category),
     h('span', { class: 'sheet-qty' }, [i.quantity, i.unit].filter(Boolean).join(' ')),
     h('span', { class: 'sheet-name' }, i.changed ? [h('s', {}, i.original), ' ', h('b', {}, i.shortName || i.name)] : i.name),
     i.labels[0] ? h('span', { class: `chip${i.labels[0].includes('Beit Yosef') && i.changed ? ' chip-accent' : ''}` }, i.labels[0]) : null)));
@@ -115,6 +121,7 @@ function wireHeroSheet() {
   draw();
   meal.replaceChildren(seg);
   meal.hidden = false;
+  renderHeroSheet(current);
 }
 
 // ---------------- Ads ----------------
@@ -212,7 +219,7 @@ function renderRecipe() {
 
   const header = h('header', { class: 'recipe-head' },
     h('div', {},
-      h('span', { class: 'meal-badge' }, MEAL_NAMES[result.mealType]),
+      h('span', { class: `meal-badge meal-${result.mealType}` }, MEAL_NAMES[result.mealType]),
       h('h1', {}, r.title),
       r.description ? h('p', { class: 'recipe-desc' }, r.description) : null,
       h('p', { class: 'recipe-meta' },
@@ -223,11 +230,11 @@ function renderRecipe() {
 
   const actions = h('div', { class: 'recipe-actions' },
     h('button', { type: 'button', class: 'button button-primary', onclick: saveRecipe, id: 'save-btn' }, ico('bookmark'), state.token ? 'Save recipe' : 'Save with a free account'),
-    h('button', { type: 'button', class: 'button button-quiet', onclick: shareRecipe }, ico('share'), 'Share'),
-    h('button', { type: 'button', class: 'button button-quiet', onclick: () => window.print() }, ico('print'), 'Print'));
+    h('button', { type: 'button', class: 'button button-outline', onclick: shareRecipe }, ico('share'), 'Share'),
+    h('button', { type: 'button', class: 'button button-outline', onclick: () => window.print() }, ico('print'), 'Print'));
 
   const changes = result.changes.length || result.warnings.length
-    ? h('section', { class: 'panel changes', 'aria-label': 'What we changed' },
+    ? h('section', { class: 'panel panel-harissa changes', 'aria-label': 'What we changed' },
       h('h2', {}, 'What we changed'),
       result.changes.length ? h('ul', {}, result.changes.map((c) => h('li', { class: 'change' },
         h('span', {}, h('s', {}, c.from)),
@@ -239,7 +246,7 @@ function renderRecipe() {
   const ingredients = h('section', { class: 'panel' },
     h('h2', {}, 'Ingredients'),
     h('ul', { class: 'ingredients' }, r.ingredients.map((i) => h('li', { class: i.changed ? 'changed' : '' },
-      h('span', { class: 'ing-icon' }, ico(i.category || 'other')),
+      catTile(i.category || 'other'),
       h('label', { class: 'check' },
         h('input', { type: 'checkbox' }),
         h('span', {},
@@ -258,13 +265,13 @@ function renderRecipe() {
     h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, h('span', {}, s)))));
 
   const tips = (r.tips || []).length ? h('section', { class: 'panel tips' }, h('h2', {}, 'Tips'), h('ul', {}, r.tips.map((t) => h('li', {}, t)))) : null;
-  const notes = h('section', { class: 'panel notes' }, h('h2', {}, 'Kashrut notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
+  const notes = h('section', { class: 'panel panel-zellige notes' }, h('h2', {}, 'Kashrut notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
 
   root.replaceChildren(h('div', { class: 'recipe' },
     h('button', { type: 'button', class: 'text-button', onclick: goHome }, ico('back', 18), 'New recipe'),
     header, actions,
     h('div', { class: 'recipe-body' },
-      h('div', { class: 'recipe-side' }, renderOptions(renderRecipe), changes),
+      h('div', { class: 'recipe-side' }, changes, renderOptions(renderRecipe)),
       h('div', { class: 'recipe-main' }, ingredients, inlineAd, steps, tips, notes))));
   renderAd(inlineAd, 'inline');
 }
@@ -313,7 +320,7 @@ async function renderSaved() {
         h('button', { type: 'button', class: 'text-button', 'aria-label': `Delete ${it.title}`, onclick: async () => { await api(`/api/me/recipes/${it.id}`, { method: 'DELETE' }); renderSaved(); } }, 'Delete'))))
         : h('div', { class: 'saved-empty' },
           h('p', { class: 'muted' }, 'Nothing saved yet. Paste a video link to start.'),
-          h('button', { type: 'button', class: 'button button-quiet', onclick: goHome }, ico('paste'), 'Paste a link'))));
+          h('button', { type: 'button', class: 'button button-outline', onclick: goHome }, ico('paste'), 'Paste a link'))));
   } catch (err) {
     root.replaceChildren(h('div', { class: 'saved' }, h('p', { class: 'error' }, err.message)));
   }
@@ -377,6 +384,48 @@ function wireAccount() {
   });
 }
 
+// ---------------- The paste bar ----------------
+const URL_RE = /https?:\/\/\S+/i;
+
+function wirePasteBar() {
+  const input = $('#url-input');
+  const btn = $('#extract-btn');
+  const canRead = !!navigator.clipboard?.readText;
+  // Empty bar: the button pastes from the clipboard and goes. With a link in it: the button goes.
+  const label = () => { btn.textContent = !input.value.trim() && canRead ? 'Paste link' : 'Make it kasher'; };
+  label();
+  input.addEventListener('input', label);
+
+  // Pasting a link starts straight away; nothing else to tap.
+  input.addEventListener('paste', (e) => {
+    const pasted = e.clipboardData?.getData('text') || '';
+    const m = pasted.match(URL_RE);
+    if (!m) return;
+    e.preventDefault();
+    input.value = m[0];
+    label();
+    extract(m[0], '');
+  });
+
+  $('#extract-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#text-fallback').hidden ? '' : $('#text-input').value.trim();
+    let url = input.value.trim();
+    if (!url && !text && canRead) {
+      try { url = ((await navigator.clipboard.readText()).match(URL_RE) || [''])[0]; } catch { /* permission denied */ }
+      input.value = url;
+      label();
+    }
+    if (!url && !text) {
+      $('#extract-error').textContent = 'Copy the link from the video’s Share menu, then paste it here.';
+      $('#extract-error').hidden = false;
+      input.focus();
+      return;
+    }
+    extract(url, text);
+  });
+}
+
 // ---------------- Boot ----------------
 async function boot() {
   wireAccount();
@@ -394,20 +443,7 @@ async function boot() {
     });
   }
 
-  if (navigator.clipboard?.readText) {
-    $('#paste-btn').hidden = false;
-    $('#paste-btn').addEventListener('click', async () => {
-      try { $('#url-input').value = (await navigator.clipboard.readText()).trim(); } catch { /* permission denied */ }
-    });
-  }
-
-  $('#extract-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = $('#text-fallback').hidden ? '' : $('#text-input').value.trim();
-    extract($('#url-input').value.trim(), text);
-  });
-  // Allow submitting pasted text with no link.
-  $('#url-input').addEventListener('input', () => { $('#url-input').required = $('#text-fallback').hidden; });
+  wirePasteBar();
 
   state.config = await api('/api/config').catch(() => ({ ads: { provider: 'house' } }));
   renderAd($('#ad-top'), 'top');

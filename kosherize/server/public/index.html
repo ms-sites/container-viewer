@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f6f7">
+  <meta name="theme-color" content="#155b36">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kosherize">
   <meta name="description" content="Share a cooking video and get the recipe, made kasher by Maran’s rulings or your own family’s minhag.">
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Hedvig+Letters+Serif:opsz@12..24&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800&family=Manrope:wght@500;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -34,106 +34,114 @@
 
   <main id="main">
     <section id="view-home" class="view">
-      <div class="hero container">
-        <div class="hero-copy">
-          <h1>Any cooking video, made kasher</h1>
-          <p class="lead">Paste a link from TikTok, Instagram or YouTube. Cook it kasher.</p>
+      <div class="band band-zaatar hero-band">
+        <div class="hero container">
+          <div class="hero-copy">
+            <h1>Any cooking video, made kasher.</h1>
+            <p class="lead">Copy the link in TikTok, Instagram or YouTube. Paste it here.</p>
 
-          <form id="extract-form" class="link-form" autocomplete="off">
-            <label for="url-input" class="field-label">Video or recipe link</label>
-            <div class="url-row">
-              <input id="url-input" name="url" type="url" inputmode="url" placeholder="https://www.tiktok.com/@chef/video/..." required>
-              <button type="button" id="paste-btn" class="button button-quiet" hidden>Paste</button>
-            </div>
-            <div id="text-fallback" hidden>
-              <p class="hint" id="text-fallback-msg"></p>
-              <label for="text-input" class="field-label">Caption or ingredient list</label>
-              <textarea id="text-input" rows="5" placeholder="Paste the caption, description or ingredient list here"></textarea>
-            </div>
-            <button type="submit" class="button button-primary" id="extract-btn">Get the kasher recipe</button>
-            <p class="error" id="extract-error" role="alert" hidden></p>
-          </form>
-        </div>
-
-        <figure class="sheet" id="hero-sheet">
-          <div class="sheet-paper">
-            <h2 class="sheet-title">Chicken with olives and bacon</h2>
-            <div class="sheet-meal" id="hero-meal" hidden></div>
-            <ul class="sheet-list" id="hero-list">
-              <li><span class="sheet-qty">8</span><span class="sheet-name">chicken thighs</span><span class="chip">Beit Yosef shechita</span></li>
-              <li class="swap"><span class="sheet-qty">4 slices</span><span class="sheet-name"><s>bacon</s> <b>beef fry</b></span><span class="chip chip-accent">Chalak Beit Yosef</span></li>
-              <li class="swap"><span class="sheet-qty">2 tbsp</span><span class="sheet-name"><s>butter</s> <b>parve margarine</b></span><span class="chip">Hechsher required</span></li>
-              <li><span class="sheet-qty">1 cup</span><span class="sheet-name">green olives</span><span class="chip">Hechsher required</span></li>
-              <li><span class="sheet-qty">1/2 cup</span><span class="sheet-name">white wine</span><span class="chip">Kosher wine</span></li>
-            </ul>
-            <p class="sheet-foot" id="hero-foot">Basari. Wait six hours before dairy.</p>
+            <form id="extract-form" class="link-form" autocomplete="off">
+              <label for="url-input" class="visually-hidden">Video or recipe link</label>
+              <div class="paste-bar">
+                <input id="url-input" name="url" type="url" inputmode="url" enterkeyhint="go" placeholder="Paste your video link">
+                <button type="submit" class="button button-primary" id="extract-btn">Make it kasher</button>
+              </div>
+              <div id="text-fallback" hidden>
+                <p class="hint" id="text-fallback-msg"></p>
+                <label for="text-input" class="field-label">Caption or ingredient list</label>
+                <textarea id="text-input" rows="5" placeholder="Paste the caption, description or ingredient list here"></textarea>
+              </div>
+              <p class="error" id="extract-error" role="alert" hidden></p>
+            </form>
           </div>
-          <figcaption class="sheet-caption">A sample: the rules engine on a cooking reel’s ingredients.</figcaption>
-        </figure>
+
+          <figure class="sheet" id="hero-sheet">
+            <div class="sheet-card">
+              <h2 class="sheet-title">Chicken with olives and bacon</h2>
+              <div class="sheet-meal" id="hero-meal" hidden></div>
+              <ul class="sheet-list" id="hero-list">
+                <li><span class="sheet-qty">8</span><span class="sheet-name">chicken thighs</span><span class="chip">Beit Yosef shechita</span></li>
+                <li class="swap"><span class="sheet-qty">4 slices</span><span class="sheet-name"><s>bacon</s> <b>beef fry</b></span><span class="chip chip-accent">Chalak Beit Yosef</span></li>
+                <li class="swap"><span class="sheet-qty">2 tbsp</span><span class="sheet-name"><s>butter</s> <b>margarine</b></span><span class="chip">Hechsher required</span></li>
+                <li><span class="sheet-qty">1 cup</span><span class="sheet-name">green olives</span><span class="chip">Hechsher required</span></li>
+                <li><span class="sheet-qty">1/2 cup</span><span class="sheet-name">white wine</span><span class="chip">Kosher wine</span></li>
+              </ul>
+              <p class="sheet-foot" id="hero-foot">Basari. Wait six hours before dairy.</p>
+            </div>
+            <figcaption class="sheet-caption">A sample: the rules engine on a cooking reel’s ingredients. Try Chalavi.</figcaption>
+          </figure>
+        </div>
+        <div class="container"><div class="ad ad-top" id="ad-top" aria-label="Advertisement"></div></div>
       </div>
 
-      <div class="container"><div class="ad ad-top" id="ad-top" aria-label="Advertisement"></div></div>
-
-      <section class="rulings container" aria-labelledby="rulings-h">
-        <div class="photo photo-tall" data-slot="souk">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/1280px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/960px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/1280px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg 1280w" sizes="(max-width: 60rem) 100vw, 50vw" width="2100" height="1391" loading="lazy" alt="A spice and dried fruit stall in the Marrakech souk">
-          <span class="slot-note">Your photo of the shuk goes here</span>
-        </div>
-        <div class="rulings-copy">
-          <h2 id="rulings-h">Maran’s rulings, set by default</h2>
-          <ol class="rule-list">
-            <li><h3>Chalak Beit Yosef</h3><p>Meat with the stricter lung check, from the first recipe.</p></li>
-            <li><h3>Bishul Yisrael</h3><p>A Jew puts the food on the fire, as Maran rules.</p></li>
-            <li><h3>Kitniyot on Pesach</h3><p>Rice and beans stay. One switch for the Moroccan minhag.</p></li>
-            <li><h3>Six hours</h3><p>Between basari and chalavi, every time.</p></li>
+      <section class="band band-harissa" aria-labelledby="rulings-h">
+        <div class="rulings container">
+          <div class="rulings-head">
+            <h2 id="rulings-h">Maran’s rulings, set by default.</h2>
+            <div class="photo" data-slot="souk">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/1280px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/960px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg/1280px-Puesto_de_frutos_en_el_Zoco_--_2014_--_Marrakech%2C_Marruecos.jpg 1280w" sizes="(max-width: 60rem) 100vw, 40vw" width="2100" height="1391" loading="lazy" alt="A spice and dried fruit stall in the Marrakech souk">
+              <span class="slot-note">Your photo of the shuk goes here</span>
+            </div>
+          </div>
+          <ol class="rule-tiles">
+            <li><span class="rule-num">1</span><h3>Chalak Beit Yosef</h3><p>Meat with the stricter lung check, from the first recipe.</p></li>
+            <li><span class="rule-num">2</span><h3>Bishul Yisrael</h3><p>A Jew puts the food on the fire, as Maran rules.</p></li>
+            <li><span class="rule-num">3</span><h3>Kitniyot on Pesach</h3><p>Rice and beans stay. One switch for the Moroccan minhag.</p></li>
+            <li><span class="rule-num">6</span><h3>Hours</h3><p>Between basari and chalavi, every time.</p></li>
           </ol>
         </div>
       </section>
 
-      <section class="platforms container" aria-labelledby="platforms-h">
-        <h2 id="platforms-h">Wherever the recipe was posted</h2>
-        <dl class="platform-rows">
-          <div><dt>TikTok</dt><dd>The caption and the creator’s notes.</dd></div>
-          <div><dt>Instagram Reels</dt><dd>The caption, where most cooks list ingredients.</dd></div>
-          <div><dt>YouTube Shorts</dt><dd>The spoken captions and the description.</dd></div>
-          <div><dt>Recipe sites</dt><dd>The recipe card, read as written.</dd></div>
-          <div><dt>iPhone share sheet</dt><dd>Tap Share, then Kosherize.</dd></div>
-        </dl>
+      <section class="band band-turmeric" aria-labelledby="platforms-h">
+        <div class="platforms container">
+          <h2 id="platforms-h">Wherever the recipe was posted.</h2>
+          <dl class="platform-rows">
+            <div><dt>TikTok</dt><dd>The caption and the creator’s notes.</dd></div>
+            <div><dt>Instagram Reels</dt><dd>The caption, where most cooks list ingredients.</dd></div>
+            <div><dt>YouTube Shorts</dt><dd>The spoken captions and the description.</dd></div>
+            <div><dt>Recipe sites</dt><dd>The recipe card, read as written.</dd></div>
+            <div><dt>iPhone share sheet</dt><dd>Tap Share, then Kosherize.</dd></div>
+          </dl>
+        </div>
       </section>
 
-      <section class="pesach container" aria-labelledby="pesach-h">
-        <h2 id="pesach-h">Pesach, the way your family keeps it</h2>
-        <div class="compare">
-          <div class="compare-col">
-            <h3>As posted</h3>
-            <ul>
-              <li>flour</li>
-              <li>breadcrumbs</li>
-              <li>soy sauce</li>
-              <li>rice</li>
-            </ul>
-          </div>
-          <div class="compare-col compare-after">
-            <h3>Kasher l’Pesach</h3>
-            <ul>
-              <li>potato starch and cake meal</li>
-              <li>matzah meal</li>
-              <li>Pesach soy sauce</li>
-              <li>rice, checked before Pesach</li>
-            </ul>
+      <section class="band band-zellige" aria-labelledby="pesach-h">
+        <div class="pesach container">
+          <h2 id="pesach-h">Pesach, the way your family keeps it.</h2>
+          <div class="compare">
+            <div class="compare-col compare-before">
+              <h3>As posted</h3>
+              <ul>
+                <li>flour</li>
+                <li>breadcrumbs</li>
+                <li>soy sauce</li>
+                <li>rice</li>
+              </ul>
+            </div>
+            <div class="compare-col compare-after">
+              <h3>Kasher l’Pesach</h3>
+              <ul>
+                <li>potato starch and cake meal</li>
+                <li>matzah meal</li>
+                <li>Pesach soy sauce</li>
+                <li>rice, checked before Pesach</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="close container" aria-labelledby="close-h">
-        <div class="photo photo-wide" data-slot="dough">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/1280px-Kneading_Chapati_Dough_04.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/960px-Kneading_Chapati_Dough_04.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/1280px-Kneading_Chapati_Dough_04.jpg 1280w" sizes="(max-width: 60rem) 100vw, 60vw" width="5772" height="4341" loading="lazy" alt="Hands rolling flatbread dough on a floured board">
-          <span class="slot-note">Your photo of the dough goes here</span>
-        </div>
-        <div class="close-copy">
-          <h2 id="close-h">Your next video, made kasher</h2>
-          <p>No account needed. Sign in only to save recipes and settings.</p>
-          <a class="button button-primary" href="#url-input">Paste a link</a>
+      <section class="band band-pomegranate" aria-labelledby="close-h">
+        <div class="close container">
+          <div class="photo" data-slot="dough">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/1280px-Kneading_Chapati_Dough_04.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/960px-Kneading_Chapati_Dough_04.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Kneading_Chapati_Dough_04.jpg/1280px-Kneading_Chapati_Dough_04.jpg 1280w" sizes="(max-width: 60rem) 100vw, 55vw" width="5772" height="4341" loading="lazy" alt="Hands rolling flatbread dough on a floured board">
+            <span class="slot-note">Your photo of the dough goes here</span>
+          </div>
+          <div class="close-copy">
+            <h2 id="close-h">Your next video, made kasher.</h2>
+            <p>No account needed. Sign in only to save recipes and settings.</p>
+            <a class="button button-primary" href="#url-input">Paste a link</a>
+          </div>
         </div>
       </section>
     </section>
@@ -167,7 +175,7 @@
       <p class="error" id="account-error" role="alert" hidden></p>
       <div class="row">
         <button type="submit" class="button button-primary" value="login" id="login-btn">Sign in</button>
-        <button type="submit" class="button button-quiet" value="signup" id="signup-btn">Create account</button>
+        <button type="submit" class="button button-outline" value="signup" id="signup-btn">Create account</button>
       </div>
       <button type="button" class="text-button" id="account-close">Not now</button>
     </form>
@@ -175,7 +183,7 @@
       <h2>Your account</h2>
       <p id="account-email"></p>
       <div class="row">
-        <button type="button" class="button button-quiet" id="signout-btn">Sign out</button>
+        <button type="button" class="button button-outline" id="signout-btn">Sign out</button>
         <button type="button" class="button button-danger" id="delete-account-btn">Delete account</button>
       </div>
       <button type="button" class="text-button" id="account-close-2">Close</button>
