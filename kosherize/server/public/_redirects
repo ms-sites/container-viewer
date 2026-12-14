@@ -1,0 +1,3 @@
+# Cloudflare Pages: open the app for share links, as the Node server does.
+/share  /  200
+/r      /  200
