@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 let base;
 let server;
 let extractCalls = 0;
+let lastSource;
 const fakeRecipe = {
   isRecipe: true, title: 'Creamy chicken pasta', description: '', servings: '4', totalTime: '30 min',
   ingredients: [{ name: 'chicken breast', quantity: '2', unit: '', notes: '', estimated: false },
@@ -16,10 +17,14 @@ before(async () => {
   const app = createApp({
     dbFile: ':memory:',
     authSecret: 'test-secret',
-    fetchSource: async (url) => (url.includes('empty')
+    fetchSource: async (url) => (url.includes('empty') || url.includes('videoonly')
       ? { platform: 'instagram', url, title: 'Reel' }
       : { platform: 'tiktok', url, title: 'Pasta', description: 'Creamy chicken pasta with heavy cream and parmesan, so good!' }),
-    extract: async (src) => { extractCalls++; return { ...fakeRecipe, title: src.pastedText ? 'From text' : fakeRecipe.title }; },
+    readVideo: async (url) => {
+      if (!url.includes('videoonly')) throw new Error('no video here');
+      return { title: 'Shakshuka', author: 'chef', transcript: 'crack four eggs into the tomato sauce', transcriptSource: 'speech', frames: [{ at: 1.5, data: 'AAAA' }] };
+    },
+    extract: async (src) => { extractCalls++; lastSource = src; return { ...fakeRecipe, title: src.pastedText ? 'From text' : fakeRecipe.title }; },
   });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
@@ -52,6 +57,16 @@ test('asks for pasted text when a link has no readable caption', async () => {
   const r2 = await call('/api/extract', { method: 'POST', body: { url: 'https://www.instagram.com/reel/empty', text: '2 cups flour, 1 egg, mix and bake at 350 for 20 minutes until golden' } });
   assert.equal(r2.status, 200);
   assert.equal(r2.data.recipe.title, 'From text');
+});
+
+test('reads the video itself when the post has no caption', async () => {
+  const r = await call('/api/extract', { method: 'POST', body: { url: 'https://www.instagram.com/reel/videoonly' } });
+  assert.equal(r.status, 200);
+  assert.equal(lastSource.transcript, 'crack four eggs into the tomato sauce');
+  assert.equal(lastSource.transcriptSource, 'speech');
+  assert.equal(lastSource.frames.length, 1);
+  assert.equal(lastSource.title, 'Reel');
+  assert.equal(r.data.recipe.source.author, 'chef');
 });
 
 test('kosherize endpoint', async () => {

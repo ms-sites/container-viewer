@@ -14,8 +14,12 @@ kosherize/
 
 ## How it works
 
-1. **Get the link's text.** YouTube: title, description and captions. TikTok: the caption via oEmbed (TikTok captions usually hold the recipe). Instagram/Facebook/other: Open Graph text. Recipe sites: schema.org Recipe data. If nothing readable is available, the user is asked to paste the caption.
-2. **Write the recipe.** Claude (structured output; set `CLAUDE_MODEL` to change the model) turns that text into ingredients with amounts and step-by-step instructions, marking amounts it had to estimate. Results are cached per link.
+1. **Read the video.** For TikTok, Instagram, YouTube, Facebook, X and Pinterest links the server downloads the video itself (`server/src/extract/video.js`):
+   - `yt-dlp` downloads it at 480p, with its caption and description.
+   - **What is said:** the platform's captions when there are any, otherwise the audio transcribed by Whisper (`faster-whisper`, run locally; no extra API key).
+   - **What is shown:** 4 to 16 evenly spaced frames, so ingredients going into the pan, packages and on-screen text overlays are seen too.
+   - Recipe sites give schema.org Recipe data instead. If nothing can be read, the user is asked to paste the caption.
+2. **Write the recipe.** Claude (structured output; set `CLAUDE_MODEL` to change the model) reads the frames, transcript and caption together and turns them into ingredients with amounts and step-by-step instructions, marking amounts it had to estimate. Results are cached per link.
 3. **Make it kasher.** A deterministic rules engine (`server/public/shared/kosher.js`) applies the user's options instantly, with no extra AI cost:
    - Replaces treif (pork, shellfish, non-kosher fish, gelatin, carmine…) with substitutes that fit the dish.
    - Never mixes meat and dairy. **Make it**: Auto / Basari / Chalavi / Parve picks what gets swapped.
@@ -67,6 +71,7 @@ Then in `ios/project.yml` set your bundle id prefix, team, App Group id, server 
 
 ## Known limits
 
-- Videos whose recipe is only *shown* on screen or spoken without captions can't be read from text alone; the user is asked to paste the caption. Audio transcription would close this gap (a later addition).
-- Instagram and Facebook often hide post text from servers; pasting the caption is the fallback.
-- YouTube sometimes blocks server-side caption downloads from cloud IPs; the description is used then.
+- Reading a video takes 20 to 60 seconds on a Mac mini; Whisper runs on the CPU. Results are cached per link.
+- Instagram usually needs a signed-in session to download reels: add a `cookies.txt` (see DEPLOY.md). Without it, Instagram falls back to the post text, then to pasting the caption.
+- Platforms change often. The Docker container updates `yt-dlp` each time it starts; restart it if a platform stops working.
+- Video reading needs `yt-dlp`, `ffmpeg` and `faster-whisper`, which the Docker image includes. Without them the server reads only the post text, as before.

@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword, makeTokenService } from './auth.js';
 import { fetchSource, hasEnoughText, findUrl, UserError } from './extract/sources.js';
 import { extractRecipe as claudeExtract } from './extract/llm.js';
 import { structuredToRecipe } from './extract/structured.js';
+import { readVideo as readVideoFile, videoReadingAvailable, VIDEO_PLATFORMS } from './extract/video.js';
 import { kosherize, KOSHER_OPTIONS, MEAL_TYPES, DEFAULT_SETTINGS } from '../public/shared/kosher.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,24 @@ function rateLimit({ windowMs, max, keyOf = (req) => req.ip }) {
   };
 }
 
+/** Read the video itself and merge it into what the page gave us. Failures only log. */
+async function addVideo(src, url, readVideo) {
+  try {
+    const v = await readVideo(src.url || url);
+    src.title ||= v.title;
+    src.author ||= v.author;
+    src.thumbnail ||= v.thumbnail;
+    if ((v.description || '').length > (src.description || '').length) src.description = v.description;
+    if (v.transcript && v.transcript.length >= (src.transcript || '').length) {
+      src.transcript = v.transcript;
+      src.transcriptSource = v.transcriptSource;
+    }
+    src.frames = v.frames || [];
+  } catch (err) {
+    console.warn(`video read failed for ${src.platform}: ${err.message}`);
+  }
+}
+
 function cleanSettings(input) {
   const out = { ...DEFAULT_SETTINGS };
   for (const o of KOSHER_OPTIONS) if (input && typeof input[o.id] === 'boolean') out[o.id] = input[o.id];
@@ -58,6 +77,7 @@ function validRecipe(r) {
  * @param {string} [opts.authSecret]
  * @param {Function} [opts.extract]  override recipe extraction (tests)
  * @param {Function} [opts.fetchSource]  override link fetching (tests)
+ * @param {Function|null} [opts.readVideo]  override video reading (tests); null turns it off
  * @param {string} [opts.proxySecret]  shared secret of the Cloudflare Pages proxy
  */
 export function createApp(opts = {}) {
@@ -65,6 +85,7 @@ export function createApp(opts = {}) {
   const tokens = makeTokenService(opts.authSecret || process.env.AUTH_SECRET);
   const extract = opts.extract || claudeExtract;
   const getSource = opts.fetchSource || fetchSource;
+  const readVideo = opts.readVideo !== undefined ? opts.readVideo : (videoReadingAvailable() ? readVideoFile : null);
   const proxySecret = opts.proxySecret ?? process.env.PROXY_SECRET;
   const keyOf = (req) => clientIp(req, proxySecret);
   const app = express();
@@ -105,6 +126,7 @@ export function createApp(opts = {}) {
 
       const src = url ? await getSource(url) : { platform: 'text', url: null };
       if (pastedText) src.pastedText = pastedText;
+      if (url && readVideo && VIDEO_PLATFORMS.has(src.platform)) await addVideo(src, url, readVideo);
       if (!hasEnoughText(src)) {
         return res.status(422).json({
           error: 'We couldn’t read the recipe from that link. Paste the video’s caption or description below and we’ll do the rest.',

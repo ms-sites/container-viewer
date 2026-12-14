@@ -16,8 +16,12 @@ services:
       NODE_ENV: production
       PORT: "3000"
       DB_FILE: /data/kosherize.db
+      # Instagram usually wants a signed-in session to download reels. Put a
+      # cookies.txt in kosherize/secrets/ (see DEPLOY.md); it is optional.
+      COOKIES_FILE: /app/secrets/cookies.txt
     volumes:
       - kosherize-data:/data
+      - ./secrets:/app/secrets:ro
 
   tunnel:
     image: cloudflare/cloudflared:latest

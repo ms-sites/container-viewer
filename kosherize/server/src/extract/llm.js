@@ -1,4 +1,4 @@
-// Turn video captions / transcripts / page text into a structured recipe with Claude.
+// Turn a cooking video (its frames, what is said, its caption) or page text into a structured recipe with Claude.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
@@ -24,11 +24,13 @@ export const RecipeSchema = z.object({
 
 const SYSTEM = `You turn social media cooking videos into clean, cookable recipes.
 
-You receive whatever text was available for a video or page: its title, caption or description, a transcript of what was said, and sometimes structured recipe data. Videos often show ingredients without saying amounts; when an amount is missing, give a sensible estimate for the dish and mark it estimated. Do not invent ingredients that the text gives no sign of, except obvious basics the steps require (salt, oil, water). Write steps a home cook can follow without the video.
+You receive whatever was available for a video or page: its title, caption or description, a transcript of what was said, frames taken from the video in order, and sometimes structured recipe data. Use all of it together. The frames often show what the transcript never says: ingredients going into the pan, packages and labels, amounts and recipe cards written on screen as text overlays. Read on-screen text carefully. A speech transcript was made automatically and can mishear words; correct obvious mistakes from context and the frames.
+
+Videos often show ingredients without saying amounts; when an amount is missing, give a sensible estimate for the dish and mark it estimated. Do not invent ingredients that nothing in the video or text gives a sign of, except obvious basics the steps require (salt, oil, water). Write steps a home cook can follow without the video.
 
 Keep the original ingredients exactly as the creator used them, even if they are not kosher. A separate step adapts the recipe for kashrut, so do not substitute anything yourself.
 
-If the text contains no recipe at all, set isRecipe to false and leave the lists empty.`;
+If the content contains no recipe at all, set isRecipe to false and leave the lists empty.`;
 
 function sourceToPrompt(src) {
   const parts = [];
@@ -38,9 +40,24 @@ function sourceToPrompt(src) {
   if (src.structured) {
     parts.push(`<structured_recipe>\nIngredients:\n${src.structured.ingredientLines.join('\n')}\n\nInstructions:\n${src.structured.instructionLines.join('\n')}\nServings: ${src.structured.servings}\n</structured_recipe>`);
   }
-  if (src.transcript) parts.push(`<transcript>\n${src.transcript}\n</transcript>`);
+  if (src.transcript) {
+    const how = src.transcriptSource === 'speech' ? 'transcribed automatically from the audio' : 'from the video captions';
+    parts.push(`<transcript source="${how}">\n${src.transcript}\n</transcript>`);
+  }
+  if (src.frames?.length) parts.push(`The ${src.frames.length} images above are frames from the video, in order.`);
   if (src.pastedText) parts.push(`<pasted_by_user>\n${src.pastedText}\n</pasted_by_user>`);
   return `Here is the content shared from ${src.platform || 'the web'} (${src.url || 'no link'}):\n\n${parts.join('\n\n')}\n\nExtract the recipe.`;
+}
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Frames first (each labelled with its time), then the text. */
+function buildContent(src) {
+  const frames = (src.frames || []).flatMap((f) => [
+    { type: 'text', text: `Frame at ${clock(f.at)}` },
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f.data } },
+  ]);
+  return frames.length ? [...frames, { type: 'text', text: sourceToPrompt(src) }] : sourceToPrompt(src);
 }
 
 let defaultClient;
@@ -63,7 +80,7 @@ export async function extractRecipe(src, opts = {}) {
     fallbacks: 'default',
     output_config: { effort: 'low', format: betaZodOutputFormat(RecipeSchema) },
     system: SYSTEM,
-    messages: [{ role: 'user', content: sourceToPrompt(src) }],
+    messages: [{ role: 'user', content: buildContent(src) }],
   });
 
   if (response.stop_reason === 'refusal') {
@@ -77,4 +94,4 @@ export async function extractRecipe(src, opts = {}) {
   return response.parsed_output;
 }
 
-export const _internal = { sourceToPrompt, SYSTEM };
+export const _internal = { sourceToPrompt, buildContent, SYSTEM };

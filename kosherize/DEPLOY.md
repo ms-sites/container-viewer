@@ -73,6 +73,18 @@ What the Pages project uses, all in `kosherize/server`:
 - `public/_redirects`: opens the app for `/share` and `/r` links from the iPhone app.
 - `public/_headers`: keeps the service worker fresh so updates reach phones.
 
+## Video reading
+
+The API reads the videos themselves: it downloads each one, listens to what is said and looks at frames for ingredients and on-screen text. The Docker image includes everything for this, including the Whisper speech model (the first build downloads about 500 MB). A video takes about 20 to 60 seconds to read; the result is cached per link.
+
+**Instagram** usually only lets signed-in sessions download reels. To enable it:
+
+1. Sign in to Instagram in Chrome or Firefox on the Mac with an account you don't mind using for this (a separate one is best).
+2. Install the browser extension **Get cookies.txt LOCALLY**, open instagram.com, and export the cookies in Netscape format.
+3. Save the file as `kosherize/secrets/cookies.txt` (the `secrets` folder is not committed), then run `docker compose restart app`.
+
+TikTok, YouTube and Facebook work without it. To use a different speech model, build with `docker compose build --build-arg WHISPER_MODEL=base app` (faster) or `medium` (more accurate, slower).
+
 ## Updates
 
 Pushes to `main` redeploy the website by themselves. To update the API on your machine:
@@ -81,6 +93,8 @@ Pushes to `main` redeploy the website by themselves. To update the API on your m
 git pull
 docker compose up -d --build
 ```
+
+The app container also updates `yt-dlp` each time it starts, because TikTok, Instagram and YouTube change often. If one of them stops working, `docker compose restart app` is the first thing to try.
 
 Accounts and saved recipes live in the `kosherize-data` Docker volume and survive updates and restarts.
 

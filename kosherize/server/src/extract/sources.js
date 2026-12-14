@@ -287,6 +287,7 @@ export async function fetchSource(rawUrl) {
 
 export function hasEnoughText(src) {
   if (src.structured?.ingredientLines?.length) return true;
+  if (src.frames?.length) return true;
   const text = `${src.description || ''} ${src.transcript || ''} ${src.pastedText || ''}`;
   return text.replace(/\s+/g, ' ').trim().length >= 60;
 }
