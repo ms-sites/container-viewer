@@ -196,13 +196,13 @@ function renderOptions(onChange) {
 
   state.optionsOpen ??= !store.get('kz.optionsSeen', false);
   return h('details', {
-    class: 'panel options',
+    class: 'options',
     open: state.optionsOpen,
     ontoggle: (e) => { state.optionsOpen = e.target.open; store.set('kz.optionsSeen', true); },
   },
     h('summary', {}, h('span', {}, 'Kashrut settings'), h('span', { class: 'summary-tags' }, activeOptionSummary())),
     h('div', { class: 'opt-group' }, h('p', { class: 'hint' }, 'Make it'), meal),
-    toggles);
+    h('div', { class: 'opt-grid' }, toggles));
 }
 
 function activeOptionSummary() {
@@ -234,16 +234,16 @@ function renderRecipe() {
     h('button', { type: 'button', class: 'button button-outline', onclick: () => window.print() }, ico('print'), 'Print'));
 
   const changes = result.changes.length || result.warnings.length
-    ? h('section', { class: 'panel panel-harissa changes', 'aria-label': 'What we changed' },
+    ? h('section', { class: 'note-card changes', 'aria-label': 'What we changed' },
       h('h2', {}, 'What we changed'),
       result.changes.length ? h('ul', {}, result.changes.map((c) => h('li', { class: 'change' },
         h('span', {}, h('s', {}, c.from)),
         h('strong', {}, c.to),
         h('small', {}, c.reason)))) : null,
       result.warnings.map((w) => h('p', { class: 'warning' }, w)))
-    : h('section', { class: 'panel changes' }, h('p', {}, 'Nothing to swap. Buy each product with a hechsher, as marked below.'));
+    : h('section', { class: 'note-card changes' }, h('p', {}, 'Nothing to swap. Buy each product with a hechsher, as marked.'));
 
-  const ingredients = h('section', { class: 'panel' },
+  const ingredients = h('section', { class: 'recipe-block' },
     h('h2', {}, 'Ingredients'),
     h('ul', { class: 'ingredients' }, r.ingredients.map((i) => h('li', { class: i.changed ? 'changed' : '' },
       catTile(i.category || 'other'),
@@ -260,19 +260,20 @@ function renderRecipe() {
 
   const inlineAd = h('div', { class: 'ad ad-inline', 'aria-label': 'Advertisement' });
 
-  const steps = h('section', { class: 'panel' },
+  const steps = h('section', { class: 'recipe-block' },
     h('h2', {}, 'Instructions'),
     h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, h('span', {}, s)))));
 
-  const tips = (r.tips || []).length ? h('section', { class: 'panel tips' }, h('h2', {}, 'Tips'), h('ul', {}, r.tips.map((t) => h('li', {}, t)))) : null;
-  const notes = h('section', { class: 'panel panel-zellige notes' }, h('h2', {}, 'Kashrut notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
+  const tips = (r.tips || []).length ? h('section', { class: 'recipe-block tips' }, h('h2', {}, 'Tips'), h('ul', {}, r.tips.map((t) => h('li', {}, t)))) : null;
+  const notes = h('section', { class: 'recipe-block notes' }, h('h2', {}, 'Kashrut notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
 
-  root.replaceChildren(h('div', { class: 'recipe' },
-    h('button', { type: 'button', class: 'text-button', onclick: goHome }, ico('back', 18), 'New recipe'),
-    header, actions,
-    h('div', { class: 'recipe-body' },
-      h('div', { class: 'recipe-side' }, changes, renderOptions(renderRecipe)),
-      h('div', { class: 'recipe-main' }, ingredients, inlineAd, steps, tips, notes))));
+  root.replaceChildren(
+    h('article', { class: 'page recipe' },
+      h('button', { type: 'button', class: 'text-button', onclick: goHome }, ico('back', 18), 'New recipe'),
+      header, actions, renderOptions(renderRecipe),
+      h('div', { class: 'recipe-body' },
+        h('div', { class: 'recipe-side' }, ingredients, changes),
+        h('div', { class: 'recipe-main' }, steps, tips, inlineAd, notes))));
   renderAd(inlineAd, 'inline');
 }
 
@@ -303,16 +304,16 @@ async function renderSaved() {
   const root = $('#view-saved');
   show('saved');
   if (!state.token) {
-    root.replaceChildren(h('div', { class: 'saved' }, h('div', { class: 'saved-empty' },
+    root.replaceChildren(h('div', { class: 'page saved' }, h('div', { class: 'saved-empty' },
       h('h1', {}, 'Saved recipes'),
       h('p', {}, 'Create a free account to save recipes and keep your kashrut settings on every device.'),
       h('button', { type: 'button', class: 'button button-primary', onclick: () => openAccount() }, ico('user'), 'Sign in or create an account'))));
     return;
   }
-  root.replaceChildren(h('div', { class: 'saved' }, h('p', { class: 'muted' }, 'Loading your recipes')));
+  root.replaceChildren(h('div', { class: 'page saved' }, h('p', { class: 'muted' }, 'Loading your recipes')));
   try {
     const items = await api('/api/me/recipes');
-    root.replaceChildren(h('div', { class: 'saved' },
+    root.replaceChildren(h('div', { class: 'page saved' },
       h('h1', {}, 'Saved recipes'),
       items.length ? h('ul', { class: 'saved-list' }, items.map((it) => h('li', { class: 'saved-item' },
         it.recipe.source?.thumbnail ? h('img', { src: it.recipe.source.thumbnail, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
@@ -322,7 +323,7 @@ async function renderSaved() {
           h('p', { class: 'muted' }, 'Nothing saved yet. Paste a video link to start.'),
           h('button', { type: 'button', class: 'button button-outline', onclick: goHome }, ico('paste'), 'Paste a link'))));
   } catch (err) {
-    root.replaceChildren(h('div', { class: 'saved' }, h('p', { class: 'error' }, err.message)));
+    root.replaceChildren(h('div', { class: 'page saved' }, h('p', { class: 'error' }, err.message)));
   }
 }
 

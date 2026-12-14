@@ -27,7 +27,7 @@ It is a cooking guide, not a psak: the app says so on every recipe and recommend
 
 ## Design
 
-The web app uses the Hallmark Squeeze theme, widened to a spice market (`public/tokens.css`, `public/base.css`, stamp at the top of `public/styles.css`): za'atar green, harissa red, turmeric, zellige blue and pomegranate bands, Gabarito heads over Manrope, and a spice colour for each kind of ingredient. The hero is one big paste bar (pasting a link starts the recipe at once) beside a live recipe card that runs the real rules engine on a sample. The two section photographs are Wikimedia Commons stand-ins, credited in the footer; replace them with your own photos of Mizrachi dishes (the `data-slot` frames keep their crop).
+The web app looks like a cookbook lying open on a marble counter (`public/tokens.css`, `public/base.css`, stamp at the top of `public/styles.css`): cream pages with a soft gutter, Gilda Display headings over Figtree, brown-black ink, one pomegranate accent and gold hairlines, on a marble background generated as `public/img/marble.jpg`. The opening spread has the paste bar on the left page (pasting a link starts the recipe at once) and, on the right page, a sample recipe made kasher live by the real rules engine. Recipes open as a page of the book, with the changes on a pinned note card. The two section photographs are Wikimedia Commons stand-ins, credited in the footer; replace them with your own photos of Mizrachi dishes (the `data-slot` frames keep their crop).
 
 ## Run the server
 
