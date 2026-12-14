@@ -1,0 +1,65 @@
+# Generate the Xcode project on a Mac with:  brew install xcodegen && xcodegen
+name: Kosherize
+options:
+  bundleIdPrefix: com.example.kosherize   # change to your own reverse-domain prefix
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""                  # set your Apple Developer Team ID
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    from: "12.0.0"
+targets:
+  Kosherize:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Kosherize
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [kosherize]
+        KosherizeAPIBaseURL: https://kosherize.example.com   # your deployed server
+        AppGroupID: group.com.example.kosherize
+        # Google AdMob. This is Google's public TEST app id; replace before release.
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        KosherizeBannerAdUnitID: ca-app-pub-3940256099942544/2934735716
+        NSUserTrackingUsageDescription: Ads keep Kosherize free. Allowing tracking lets us show ads that are more relevant to you.
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
+    entitlements:
+      path: App/Kosherize.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.kosherize]
+    dependencies:
+      - target: ShareExtension
+      - package: GoogleMobileAds
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources: [ShareExtension, Shared]
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Kosherize
+        KosherizeAPIBaseURL: https://kosherize.example.com
+        AppGroupID: group.com.example.kosherize
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: ShareExtension/ShareExtension.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.kosherize]
