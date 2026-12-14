@@ -16,7 +16,7 @@ struct Ingredient: Codable, Hashable, Identifiable {
     var estimated: Bool?
     // Filled in by /api/kosherize
     var labels: [String]?
-    var kashrusNotes: [String]?
+    var kashrutNotes: [String]?
     var changed: Bool?
     var original: String?
     var reason: String?
@@ -71,7 +71,8 @@ struct AppConfig: Codable {
 /// server as one flat JSON object ({"mealType":"auto","glatt":true,...}).
 struct KosherSettings: Codable, Equatable {
     var mealType: String = "auto"
-    var flags: [String: Bool] = [:]
+    /// Defaults follow Maran: Chalak Beit Yosef and Bishul Yisrael on.
+    var flags: [String: Bool] = ["beitYosef": true, "bishulYisrael": true]
 
     subscript(id: String) -> Bool {
         get { flags[id] ?? false }

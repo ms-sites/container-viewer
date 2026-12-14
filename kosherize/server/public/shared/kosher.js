@@ -151,7 +151,7 @@ const INGREDIENTS = [
   { key: 'worcestershire', kind: 'fish', tags: ['minorFish', 'hechsher'], match: /\bworcestershire\b/,
     reason: 'Worcestershire sauce usually contains anchovies.',
     meatSub: sub('fish-free kosher Worcestershire, or soy sauce + a few drops of vinegar', 'fish-free Worcestershire',
-      'Some poskim permit a brand whose fish is under 1/60 — check the label (e.g. "OU-Fish") and ask your rav.') },
+      'Some poskim permit a brand whose fish is under 1/60; check the label (e.g. "OU-Fish") and ask your rav.') },
   { key: 'fish-sauce', kind: 'fish', tags: ['minorFish', 'hechsher'], match: /\bfish sauce\b|\bnam pla\b|\bnuoc mam\b|\bdashi\b|\bbonito\b/,
     reason: 'Fish sauce is made from fish.',
     meatSub: sub('soy sauce with a pinch of crumbled nori', 'soy sauce') },
@@ -388,6 +388,7 @@ export function kosherize(recipe, settings = {}) {
     if (replacement) {
       result.original = ing.name;
       result.name = replacement.name;
+      result.shortName = replacement.short && replacement.short !== 'omit' ? replacement.short : replacement.name;
       result.changed = true;
       result.reason = reason;
       if (replacement.note) result.kashrutNotes.push(replacement.note);
@@ -428,7 +429,7 @@ export function kosherize(recipe, settings = {}) {
     if (tags.includes('eggs')) notes.add('Crack eggs into a glass one at a time and discard any with blood spots.');
     if (tags.includes('liver')) {
       result.kashrutNotes.push('Liver must be kashered by broiling over an open flame before any other cooking.');
-      warnings.push('Liver cannot be kashered by salting — broil it first (or buy pre-broiled kosher liver).');
+      warnings.push('Liver cannot be kashered by salting. Broil it first (or buy pre-broiled kosher liver).');
     }
     if (!result.changed && entry.reason && (tags.includes('hechsher') || tags.includes('wine'))) {
       result.kashrutNotes.push(entry.reason);

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The on-screen kashrus choices: meal type plus a toggle for each standard.
+/// The on-screen kashrut choices: meal type plus a toggle for each standard.
 struct KosherOptionsView: View {
     @Binding var settings: KosherSettings
     var options: [KosherOption]

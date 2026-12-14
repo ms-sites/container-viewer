@@ -78,20 +78,19 @@ final class SharedStore: ObservableObject {
 /// Fallback option list used before /api/config has loaded (or offline).
 enum DefaultOptions {
     static let mealTypes = [
-        MealTypeOption(id: "auto", label: "Auto"), MealTypeOption(id: "meat", label: "Fleishig"),
-        MealTypeOption(id: "dairy", label: "Milchig"), MealTypeOption(id: "parve", label: "Parve"),
+        MealTypeOption(id: "auto", label: "Auto"), MealTypeOption(id: "meat", label: "Basari"),
+        MealTypeOption(id: "dairy", label: "Chalavi"), MealTypeOption(id: "parve", label: "Parve"),
     ]
     static let options: [KosherOption] = [
-        .init(id: "glatt", label: "Glatt kosher", group: "Meat & poultry", help: "Beef, veal and lamb must be Glatt.", requires: nil),
-        .init(id: "beitYosef", label: "Beit Yosef", group: "Meat & poultry", help: "Chalak Beit Yosef meat and Sephardic customs.", requires: nil),
-        .init(id: "kemachYashan", label: "Kemach Yashan (Yoshon)", group: "Grains & bread", help: "Grain products must be Yashan.", requires: nil),
-        .init(id: "pasYisrael", label: "Pas Yisrael", group: "Grains & bread", help: "Store-bought baked goods must be Pas Yisrael.", requires: nil),
-        .init(id: "chalavYisrael", label: "Chalav Yisrael", group: "Dairy", help: "All dairy must be Chalav Yisrael.", requires: nil),
-        .init(id: "bishulYisrael", label: "Bishul Yisrael", group: "Cooking", help: "A Jew lights the fire.", requires: nil),
-        .init(id: "bugChecked", label: "Bug-checked produce", group: "Produce", help: "Flag produce that must be checked.", requires: nil),
-        .init(id: "mevushal", label: "Mevushal wine", group: "Wine", help: "Wine must be mevushal.", requires: nil),
-        .init(id: "pesach", label: "Kosher for Pesach", group: "Pesach", help: "Replace chametz.", requires: nil),
-        .init(id: "kitniyot", label: "I eat kitniyot on Pesach", group: "Pesach", help: "Sephardic custom.", requires: "pesach"),
-        .init(id: "nonGebrokts", label: "Non-gebrokts", group: "Pesach", help: "No wet matzah.", requires: "pesach"),
+        .init(id: "beitYosef", label: "Beit Yosef", group: "Meat & poultry", help: "Chalak Beit Yosef meat and Beit Yosef shechita poultry, following Maran.", requires: nil),
+        .init(id: "glatt", label: "Glatt", group: "Meat & poultry", help: "Glatt meat when Chalak Beit Yosef is not available (Beit Yosef takes priority).", requires: nil),
+        .init(id: "kemachYashan", label: "Kemach Yashan", group: "Grains & bread", help: "Wheat, barley, oats, rye and spelt products must be Yashan.", requires: nil),
+        .init(id: "pasYisrael", label: "Pat Yisrael", group: "Grains & bread", help: "Bread, crackers and baked goods from a Jewish bakery.", requires: nil),
+        .init(id: "chalavYisrael", label: "Chalav Yisrael", group: "Dairy", help: "Milk, cheese, butter, cream and yogurt must be Chalav Yisrael.", requires: nil),
+        .init(id: "bishulYisrael", label: "Bishul Yisrael", group: "Cooking", help: "Per Maran, a Jew places the food on the fire. Also flags cooked store-bought items.", requires: nil),
+        .init(id: "bugChecked", label: "Checked produce", group: "Produce", help: "Flags greens, herbs, berries and other produce to check or buy insect-free.", requires: nil),
+        .init(id: "mevushal", label: "Mevushal wine", group: "Wine", help: "Wine and grape juice must be mevushal.", requires: nil),
+        .init(id: "pesach", label: "Kasher l’Pesach", group: "Pesach", help: "Replaces chametz. Kitniyot stay, following the custom of Edot HaMizrach.", requires: nil),
+        .init(id: "noRice", label: "No rice on Pesach", group: "Pesach", help: "For families whose minhag is not to eat rice on Pesach, as in many Moroccan homes.", requires: "pesach"),
     ]
 }

@@ -71,7 +71,7 @@ struct RecipeView<AdSlot: View>: View {
                 Section("Tips") { ForEach(tips, id: \.self) { Text($0) } }
             }
             if let result {
-                Section("Kashrus notes") { ForEach(result.notes, id: \.self) { Text($0).font(.callout) } }
+                Section("Kashrut notes") { ForEach(result.notes, id: \.self) { Text($0).font(.callout) } }
             }
             if let error { Text(error).foregroundStyle(.red) }
         }
@@ -145,7 +145,7 @@ struct IngredientRow: View {
                     if let labels = ingredient.labels, !labels.isEmpty {
                         FlowLabels(labels: labels)
                     }
-                    ForEach(ingredient.kashrusNotes ?? [], id: \.self) {
+                    ForEach(ingredient.kashrutNotes ?? [], id: \.self) {
                         Text($0).font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -175,8 +175,8 @@ struct MealBadge: View {
     let mealType: String
     var body: some View {
         let (text, color): (String, Color) = switch mealType {
-        case "meat": ("Fleishig", .red)
-        case "dairy": ("Milchig", .blue)
+        case "meat": ("Basari", .red)
+        case "dairy": ("Chalavi", .blue)
         default: ("Parve", .green)
         }
         Text(text).font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 3)

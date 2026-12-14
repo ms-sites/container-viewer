@@ -1,6 +1,6 @@
 # Kosherize
 
-Share a cooking video from TikTok, Instagram, YouTube Shorts, Facebook or a recipe site and get a clean recipe (ingredients + steps) adapted to your kashrus standards. No account needed; an optional free account saves recipes and settings. Supported by ads.
+Share a cooking video from TikTok, Instagram, YouTube Shorts, Facebook or a recipe site and get a clean recipe (ingredients + steps) made kasher for Edot HaMizrach: Maran's rulings by default, with switches for your family's minhag. No account needed; an optional free account saves recipes and settings. Supported by ads.
 
 ```
 kosherize/
@@ -15,15 +15,19 @@ kosherize/
 ## How it works
 
 1. **Get the link's text.** YouTube: title, description and captions. TikTok: the caption via oEmbed (TikTok captions usually hold the recipe). Instagram/Facebook/other: Open Graph text. Recipe sites: schema.org Recipe data. If nothing readable is available, the user is asked to paste the caption.
-2. **Write the recipe.** Claude (`claude-opus-5-5`, structured output) turns that text into ingredients with amounts and step-by-step instructions, marking amounts it had to estimate. Results are cached per link.
-3. **Make it kosher.** A deterministic rules engine (`server/public/shared/kosher.js`) applies the user's options instantly, with no extra AI cost:
+2. **Write the recipe.** Claude (structured output; set `CLAUDE_MODEL` to change the model) turns that text into ingredients with amounts and step-by-step instructions, marking amounts it had to estimate. Results are cached per link.
+3. **Make it kasher.** A deterministic rules engine (`server/public/shared/kosher.js`) applies the user's options instantly, with no extra AI cost:
    - Replaces treif (pork, shellfish, non-kosher fish, gelatin, carmine…) with substitutes that fit the dish.
-   - Never mixes meat and dairy. **Make it**: Auto / Fleishig / Milchig / Parve picks what gets swapped.
+   - Never mixes meat and dairy. **Make it**: Auto / Basari / Chalavi / Parve picks what gets swapped.
    - Fish flavourings (Worcestershire, fish sauce, anchovy) in meat dishes; fish-with-meat warning.
-   - Options on screen: **Glatt**, **Beit Yosef** (Chalak Beit Yosef, fish & dairy note, Sephardic bishul), **Kemach Yashan**, **Pas Yisrael**, **Chalav Yisrael**, **Bishul Yisrael**, **Bug-checked produce**, **Mevushal wine**, **Kosher for Pesach** (+ kitniyot, non-gebrokts).
-   - Labels each ingredient with what to buy (e.g. "Glatt kosher", "Chalav Yisrael", "Yashan", "Check for insects") and rewrites the steps to match.
+   - Options on screen: **Beit Yosef** (on by default: Chalak Beit Yosef meat, Beit Yosef shechita poultry, fish and dairy per Maran), **Glatt**, **Kemach Yashan**, **Pat Yisrael**, **Chalav Yisrael**, **Bishul Yisrael** (on by default, per Maran), **Checked produce**, **Mevushal wine**, **Kasher l’Pesach** (kitniyot stay; gebrokts is fine) and **No rice on Pesach** for the Moroccan minhag.
+   - Labels each ingredient with what to buy (e.g. "Chalak Beit Yosef", "Chalav Yisrael", "Yashan", "Check for insects") and rewrites the steps to match.
 
 It is a cooking guide, not a psak: the app says so on every recipe and recommends asking a rav.
+
+## Design
+
+The web app follows the Hallmark Studio theme (`public/tokens.css`, `public/base.css`, stamp at the top of `public/styles.css`): a serif display face, a saffron accent, and a live recipe sheet in the hero that runs the real rules engine on a sample. The two section photographs are Wikimedia Commons stand-ins, credited in the footer; replace them with your own photos of Mizrachi dishes (the `data-slot` frames keep their crop).
 
 ## Run the server
 

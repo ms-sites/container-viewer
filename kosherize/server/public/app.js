@@ -1,4 +1,5 @@
-import { kosherize, KOSHER_OPTIONS, MEAL_TYPES, DEFAULT_SETTINGS } from '/shared/kosher.js';
+import { kosherize, KOSHER_OPTIONS, MEAL_TYPES, MEAL_NAMES, DEFAULT_SETTINGS } from '/shared/kosher.js';
+import { icon } from '/icons.js';
 
 // ---------------- State ----------------
 const store = {
@@ -36,6 +37,13 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** A Lucide icon from the app's own static set (never user content). */
+function ico(name, size) {
+  const span = h('span', { class: 'ico', 'aria-hidden': 'true' });
+  span.innerHTML = icon(name, size);
+  return span.firstElementChild;
+}
+
 async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(path, {
     method,
@@ -57,8 +65,56 @@ function show(view) {
   window.scrollTo({ top: 0 });
 }
 
+function goHome() {
+  history.replaceState(null, '', '/');
+  show('home');
+}
+
 function updateNav() {
   $('#nav-account').textContent = state.token ? 'Account' : 'Sign in';
+}
+
+// ---------------- Hero sheet (the rules engine on a sample) ----------------
+const SAMPLE = {
+  title: 'Chicken with olives and bacon',
+  ingredients: [
+    { name: 'chicken thighs', quantity: '8' },
+    { name: 'bacon', quantity: '4', unit: 'slices' },
+    { name: 'butter', quantity: '2', unit: 'tbsp' },
+    { name: 'green olives', quantity: '1', unit: 'cup' },
+    { name: 'white wine', quantity: '1/2', unit: 'cup' },
+  ],
+  steps: [],
+};
+const MEAL_FOOT = {
+  meat: 'Basari. Wait six hours before dairy.',
+  dairy: 'Chalavi. The chicken and bacon become parve stand-ins.',
+  parve: 'Parve. Serve it with meat or dairy.',
+};
+
+function renderHeroSheet(mealType) {
+  const list = $('#hero-list');
+  if (!list) return;
+  const result = kosherize(SAMPLE, { ...DEFAULT_SETTINGS, mealType });
+  list.replaceChildren(...result.recipe.ingredients.map((i) => h('li', { class: i.changed ? 'swap' : '' },
+    h('span', { class: 'sheet-qty' }, [i.quantity, i.unit].filter(Boolean).join(' ')),
+    h('span', { class: 'sheet-name' }, i.changed ? [h('s', {}, i.original), ' ', h('b', {}, i.shortName || i.name)] : i.name),
+    i.labels[0] ? h('span', { class: `chip${i.labels[0].includes('Beit Yosef') && i.changed ? ' chip-accent' : ''}` }, i.labels[0]) : null)));
+  $('#hero-foot').textContent = MEAL_FOOT[result.mealType];
+}
+
+function wireHeroSheet() {
+  const meal = $('#hero-meal');
+  if (!meal) return;
+  let current = 'meat';
+  const seg = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Try it as' });
+  const draw = () => seg.replaceChildren(...['meat', 'dairy', 'parve'].map((id) => h('button', {
+    type: 'button', role: 'radio', 'aria-checked': String(current === id),
+    onclick: () => { current = id; draw(); renderHeroSheet(id); },
+  }, MEAL_NAMES[id])));
+  draw();
+  meal.replaceChildren(seg);
+  meal.hidden = false;
 }
 
 // ---------------- Ads ----------------
@@ -73,13 +129,14 @@ function renderAd(container, slotKey) {
     container.append(h('ins', { class: 'adsbygoogle', style: 'display:block', 'data-ad-client': ads.client, 'data-ad-slot': ads.slots[slotKey], 'data-ad-format': 'auto', 'data-full-width-responsive': 'true' }));
     (window.adsbygoogle = window.adsbygoogle || []).push({});
   } else {
-    container.append(h('div', { class: 'ad-placeholder' }, h('span', { class: 'ad-label' }, 'Ad'), 'Your ad here — supports free kosher recipes'));
+    container.append(h('div', { class: 'ad-placeholder' }, h('span', { class: 'ad-label' }, 'Ad'), 'Ads keep Kosherize free.'));
   }
 }
 
 // ---------------- Extraction ----------------
 async function extract(url, text) {
   $('#extract-error').hidden = true;
+  $('#extract-btn').disabled = true;
   show('loading');
   try {
     const { recipe } = await api('/api/extract', { method: 'POST', body: { url, text } });
@@ -98,6 +155,8 @@ async function extract(url, text) {
       $('#extract-error').textContent = err.message;
       $('#extract-error').hidden = false;
     }
+  } finally {
+    $('#extract-btn').disabled = false;
   }
 }
 
@@ -111,7 +170,6 @@ function renderOptions(onChange) {
   const meal = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Make it' },
     MEAL_TYPES.map((m) => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(state.settings.mealType === m.id),
-      class: state.settings.mealType === m.id ? 'on' : '',
       onclick: () => { state.settings.mealType = m.id; saveSettings(); onChange(); },
     }, m.label)));
 
@@ -123,7 +181,7 @@ function renderOptions(onChange) {
   }
   const toggles = [...groups.entries()].map(([group, opts]) => h('fieldset', { class: 'opt-group' },
     h('legend', {}, group),
-    opts.map((o) => h('label', { class: 'toggle', title: o.help },
+    opts.map((o) => h('label', { class: 'toggle' },
       h('input', { type: 'checkbox', checked: state.settings[o.id], onchange: (e) => { state.settings[o.id] = e.target.checked; saveSettings(); onChange(); } }),
       h('span', { class: 'switch', 'aria-hidden': 'true' }),
       h('span', { class: 'toggle-text' }, h('strong', {}, o.label), h('small', {}, o.help)),
@@ -131,77 +189,83 @@ function renderOptions(onChange) {
 
   state.optionsOpen ??= !store.get('kz.optionsSeen', false);
   return h('details', {
-    class: 'card options',
+    class: 'panel options',
     open: state.optionsOpen,
     ontoggle: (e) => { state.optionsOpen = e.target.open; store.set('kz.optionsSeen', true); },
   },
-    h('summary', {}, h('span', {}, 'Kosher settings'), h('span', { class: 'summary-tags' }, activeOptionSummary())),
-    h('p', { class: 'opt-heading' }, 'Make it'), meal, toggles);
+    h('summary', {}, h('span', {}, 'Kashrut settings'), h('span', { class: 'summary-tags' }, activeOptionSummary())),
+    h('div', { class: 'opt-group' }, h('p', { class: 'hint' }, 'Make it'), meal),
+    toggles);
 }
 
 function activeOptionSummary() {
   const on = KOSHER_OPTIONS.filter((o) => state.settings[o.id] && (!o.requires || state.settings[o.requires])).map((o) => o.label);
-  return on.length ? on.join(' · ') : 'Standard kosher';
+  return on.length ? on.join(', ') : 'Standard kashrut';
 }
 
 // ---------------- Recipe ----------------
-const MEAL_BADGE = { meat: ['Fleishig', 'meat'], dairy: ['Milchig', 'dairy'], parve: ['Parve', 'parve'] };
-
 function renderRecipe() {
   const root = $('#view-recipe');
   const result = kosherize(state.recipe, state.settings);
   const r = result.recipe;
-  const [badgeText, badgeClass] = MEAL_BADGE[result.mealType];
   const src = state.recipe.source || {};
 
-  const header = h('div', { class: 'recipe-head' },
-    src.thumbnail ? h('img', { class: 'thumb', src: src.thumbnail, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+  const header = h('header', { class: 'recipe-head' },
     h('div', {},
-      h('span', { class: `badge ${badgeClass}` }, badgeText),
+      h('span', { class: 'meal-badge' }, MEAL_NAMES[result.mealType]),
       h('h1', {}, r.title),
-      r.description ? h('p', { class: 'muted' }, r.description) : null,
-      h('p', { class: 'meta' },
-        [r.servings, r.totalTime].filter(Boolean).join(' · '),
-        src.url ? h('a', { href: src.url, target: '_blank', rel: 'noopener' }, ` Watch original${src.author ? ` by ${src.author}` : ''} ↗`) : null)));
+      r.description ? h('p', { class: 'recipe-desc' }, r.description) : null,
+      h('p', { class: 'recipe-meta' },
+        r.servings ? h('span', {}, /serv|people|portion/i.test(r.servings) ? r.servings : `Serves ${r.servings}`) : null,
+        r.totalTime ? h('span', {}, r.totalTime) : null,
+        src.url ? h('a', { href: src.url, target: '_blank', rel: 'noopener' }, `Watch the original${src.author ? ` by ${src.author}` : ''}`) : null)),
+    src.thumbnail ? h('img', { class: 'thumb', src: src.thumbnail, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null);
 
-  const actions = h('div', { class: 'row actions' },
-    h('button', { type: 'button', class: 'primary', onclick: saveRecipe, id: 'save-btn' }, state.token ? 'Save recipe' : 'Save (free account)'),
-    h('button', { type: 'button', class: 'secondary', onclick: shareRecipe }, 'Share'),
-    h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print'));
+  const actions = h('div', { class: 'recipe-actions' },
+    h('button', { type: 'button', class: 'button button-primary', onclick: saveRecipe, id: 'save-btn' }, ico('bookmark'), state.token ? 'Save recipe' : 'Save with a free account'),
+    h('button', { type: 'button', class: 'button button-quiet', onclick: shareRecipe }, ico('share'), 'Share'),
+    h('button', { type: 'button', class: 'button button-quiet', onclick: () => window.print() }, ico('print'), 'Print'));
 
   const changes = result.changes.length || result.warnings.length
-    ? h('div', { class: 'card changes' },
+    ? h('section', { class: 'panel changes', 'aria-label': 'What we changed' },
       h('h2', {}, 'What we changed'),
-      result.changes.length ? h('ul', {}, result.changes.map((c) => h('li', {}, h('s', {}, c.from), ' → ', h('strong', {}, c.to), h('br'), h('small', {}, c.reason)))) : null,
+      result.changes.length ? h('ul', {}, result.changes.map((c) => h('li', { class: 'change' },
+        h('span', {}, h('s', {}, c.from)),
+        h('strong', {}, c.to),
+        h('small', {}, c.reason)))) : null,
       result.warnings.map((w) => h('p', { class: 'warning' }, w)))
-    : h('div', { class: 'card changes ok' }, h('p', {}, 'No ingredient changes needed — just use kosher-certified products as labelled below.'));
+    : h('section', { class: 'panel changes' }, h('p', {}, 'Nothing to swap. Buy each product with a hechsher, as marked below.'));
 
-  const ingredients = h('div', { class: 'card' },
+  const ingredients = h('section', { class: 'panel' },
     h('h2', {}, 'Ingredients'),
     h('ul', { class: 'ingredients' }, r.ingredients.map((i) => h('li', { class: i.changed ? 'changed' : '' },
+      h('span', { class: 'ing-icon' }, ico(i.category || 'other')),
       h('label', { class: 'check' },
         h('input', { type: 'checkbox' }),
         h('span', {},
           h('span', { class: 'qty' }, [i.quantity, i.unit].filter(Boolean).join(' ')), ' ',
           h('span', { class: 'name' }, i.name),
           i.notes ? h('span', { class: 'muted' }, `, ${i.notes}`) : null,
-          i.estimated ? h('span', { class: 'est', title: 'Amount estimated from the video' }, ' ≈') : null)),
+          i.estimated ? h('span', { class: 'muted', title: 'Amount estimated from the video' }, ' (about)') : null)),
       i.changed ? h('div', { class: 'was' }, 'instead of ', h('s', {}, i.original)) : null,
-      i.labels.length ? h('div', { class: 'labels' }, i.labels.map((l) => h('span', { class: 'label' }, l))) : null,
-      i.kashrusNotes.map((n) => h('p', { class: 'ing-note' }, n))))));
+      i.labels.length ? h('div', { class: 'labels' }, i.labels.map((l) => h('span', { class: 'chip' }, l))) : null,
+      (i.kashrutNotes || []).map((n) => h('p', { class: 'ing-note' }, n))))));
 
   const inlineAd = h('div', { class: 'ad ad-inline', 'aria-label': 'Advertisement' });
 
-  const steps = h('div', { class: 'card' },
+  const steps = h('section', { class: 'panel' },
     h('h2', {}, 'Instructions'),
-    h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, s))));
+    h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, h('span', {}, s)))));
 
-  const tips = (r.tips || []).length ? h('div', { class: 'card' }, h('h2', {}, 'Tips'), h('ul', {}, r.tips.map((t) => h('li', {}, t)))) : null;
-  const notes = h('div', { class: 'card notes' }, h('h2', {}, 'Kashrus notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
+  const tips = (r.tips || []).length ? h('section', { class: 'panel tips' }, h('h2', {}, 'Tips'), h('ul', {}, r.tips.map((t) => h('li', {}, t)))) : null;
+  const notes = h('section', { class: 'panel notes' }, h('h2', {}, 'Kashrut notes'), h('ul', {}, result.notes.map((n) => h('li', {}, n))));
 
-  root.replaceChildren(
-    h('button', { type: 'button', class: 'link back', onclick: () => { history.replaceState(null, '', '/'); show('home'); } }, '← New recipe'),
-    header, actions, renderOptions(renderRecipe), changes, ingredients, inlineAd, steps, tips, notes);
+  root.replaceChildren(h('div', { class: 'recipe' },
+    h('button', { type: 'button', class: 'text-button', onclick: goHome }, ico('back', 18), 'New recipe'),
+    header, actions,
+    h('div', { class: 'recipe-body' },
+      h('div', { class: 'recipe-side' }, renderOptions(renderRecipe), changes),
+      h('div', { class: 'recipe-main' }, ingredients, inlineAd, steps, tips, notes))));
   renderAd(inlineAd, 'inline');
 }
 
@@ -214,7 +278,7 @@ async function saveRecipe() {
   btn.disabled = true;
   try {
     await api('/api/me/recipes', { method: 'POST', body: { recipe: state.recipe, settings: state.settings } });
-    btn.textContent = 'Saved ✓';
+    btn.replaceChildren(ico('check'), 'Saved');
   } catch (err) {
     btn.disabled = false;
     alert(err.message);
@@ -232,23 +296,26 @@ async function renderSaved() {
   const root = $('#view-saved');
   show('saved');
   if (!state.token) {
-    root.replaceChildren(h('div', { class: 'card center' },
+    root.replaceChildren(h('div', { class: 'saved' }, h('div', { class: 'saved-empty' },
       h('h1', {}, 'Saved recipes'),
-      h('p', {}, 'Create a free account to save recipes and keep your kosher settings on every device.'),
-      h('button', { type: 'button', class: 'primary', onclick: () => openAccount() }, 'Sign in or create account')));
+      h('p', {}, 'Create a free account to save recipes and keep your kashrut settings on every device.'),
+      h('button', { type: 'button', class: 'button button-primary', onclick: () => openAccount() }, ico('user'), 'Sign in or create an account'))));
     return;
   }
-  root.replaceChildren(h('p', { class: 'center' }, 'Loading…'));
+  root.replaceChildren(h('div', { class: 'saved' }, h('p', { class: 'muted' }, 'Loading your recipes')));
   try {
     const items = await api('/api/me/recipes');
-    root.replaceChildren(h('h1', {}, 'Saved recipes'),
-      items.length ? h('ul', { class: 'saved-list' }, items.map((it) => h('li', { class: 'card saved-item' },
+    root.replaceChildren(h('div', { class: 'saved' },
+      h('h1', {}, 'Saved recipes'),
+      items.length ? h('ul', { class: 'saved-list' }, items.map((it) => h('li', { class: 'saved-item' },
         it.recipe.source?.thumbnail ? h('img', { src: it.recipe.source.thumbnail, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
-        h('button', { type: 'button', class: 'link saved-title', onclick: () => { state.recipe = it.recipe; renderRecipe(); show('recipe'); } }, it.title),
-        h('button', { type: 'button', class: 'link danger', 'aria-label': `Delete ${it.title}`, onclick: async () => { await api(`/api/me/recipes/${it.id}`, { method: 'DELETE' }); renderSaved(); } }, 'Delete'))))
-        : h('p', { class: 'muted' }, 'Nothing saved yet.'));
+        h('button', { type: 'button', class: 'saved-title', onclick: () => { state.recipe = it.recipe; renderRecipe(); show('recipe'); } }, it.title),
+        h('button', { type: 'button', class: 'text-button', 'aria-label': `Delete ${it.title}`, onclick: async () => { await api(`/api/me/recipes/${it.id}`, { method: 'DELETE' }); renderSaved(); } }, 'Delete'))))
+        : h('div', { class: 'saved-empty' },
+          h('p', { class: 'muted' }, 'Nothing saved yet. Paste a video link to start.'),
+          h('button', { type: 'button', class: 'button button-quiet', onclick: goHome }, ico('paste'), 'Paste a link'))));
   } catch (err) {
-    root.replaceChildren(h('p', { class: 'error' }, err.message));
+    root.replaceChildren(h('div', { class: 'saved' }, h('p', { class: 'error' }, err.message)));
   }
 }
 
@@ -258,7 +325,7 @@ function openAccount(title) {
   $('#account-form').hidden = !!state.token;
   $('#account-signed-in').hidden = !state.token;
   $('#account-email').textContent = state.email || '';
-  $('#account-title').textContent = title || 'Save recipes & settings';
+  $('#account-title').textContent = title || 'Save recipes and settings';
   $('#account-error').hidden = true;
   dlg.showModal();
 }
@@ -313,9 +380,19 @@ function wireAccount() {
 // ---------------- Boot ----------------
 async function boot() {
   wireAccount();
+  wireHeroSheet();
   updateNav();
   $('#nav-account').addEventListener('click', () => openAccount());
   $('#nav-saved').addEventListener('click', renderSaved);
+  // The nav's paste bar and the closing link both lead back to the form.
+  for (const a of document.querySelectorAll('a[href="#url-input"]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      if ($('#view-home').hidden) goHome();
+      $('#url-input').focus();
+      $('#url-input').scrollIntoView({ block: 'center' });
+    });
+  }
 
   if (navigator.clipboard?.readText) {
     $('#paste-btn').hidden = false;

@@ -44,7 +44,7 @@ test('peanut butter in a step is not rewritten when butter is swapped', () => {
   assert.equal(out.recipe.steps[0], 'Mix margarine and peanut butter.');
 });
 
-test('kashrus option labels', () => {
+test('kashrut option labels', () => {
   const r = { title: 't', ingredients: ing('ground beef', 'chicken', 'flour', 'romaine lettuce', 'red wine', 'pita bread'), steps: [] };
   const out = kosherize(r, { beitYosef: false, glatt: true, kemachYashan: true, pasYisrael: true, bugChecked: true, mevushal: true });
   assert.deepEqual(byOriginal(out, 'ground beef').labels, ['Glatt kosher']);
